@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Patient & Doctor Portal</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Extra Landing Page Polish */
+        .hero {
+            padding: 8rem 2rem 4rem;
+            min-height: 90vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -20%;
+            right: -10%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(79, 70, 229, 0.2) 0%, rgba(0, 0, 0, 0) 70%);
+            border-radius: 50%;
+            z-index: 0;
+            filter: blur(40px);
+            animation: pulse-glow 6s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            0% {
+                transform: scale(1);
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: scale(1.2);
+                opacity: 0.8;
+            }
+        }
+
+        .hero-content {
+            flex: 1;
+            z-index: 1;
+        }
+
+        .hero h1 {
+            font-size: 4.5rem;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(to right, #ffffff, #a5b4fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero h1 span {
+            background: linear-gradient(135deg, var(--primary), #38bdf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            max-width: 500px;
+            line-height: 1.6;
+        }
+
+        /* Animated AI Doctor Graphic */
+        .hero-graphic {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+            perspective: 1000px;
+        }
+
+        .ai-doctor-img {
+            width: 100%;
+            max-width: 500px;
+            border-radius: 30px;
+            box-shadow: 0 30px 60px -15px rgba(79, 70, 229, 0.4);
+            animation: float 5s ease-in-out infinite;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px) rotateY(0deg);
+            }
+
+            50% {
+                transform: translateY(-20px) rotateY(5deg);
+            }
+
+            100% {
+                transform: translateY(0px) rotateY(0deg);
+            }
+        }
+
+        .floating-badge {
+            position: absolute;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            animation: float-badge 4s ease-in-out infinite alternate;
+        }
+
+        .badge-1 {
+            top: 10%;
+            left: -5%;
+            animation-delay: 0s;
+        }
+
+        .badge-2 {
+            bottom: 15%;
+            right: -5%;
+            animation-delay: 1.5s;
+        }
+
+        @keyframes float-badge {
+            0% {
+                transform: translateY(0px) scale(1);
+            }
+
+            100% {
+                transform: translateY(-15px) scale(1.05);
+            }
+        }
+
+        .floating-badge .icon {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 1.2rem;
+        }
+
+        .floating-badge div h4 {
+            margin: 0;
+            font-size: 1rem;
+            color: #fff;
+        }
+
+        .floating-badge div p {
+            margin: 0;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Enhanced Features Section */
+        .features {
+            padding: 6rem 2rem;
+            background: linear-gradient(to bottom, var(--background), #0f172a);
+            position: relative;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 4rem;
+            font-size: 2.5rem;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            background: rgba(30, 41, 59, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 2.5rem 2rem;
+            border-radius: var(--radius-lg);
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(79, 70, 229, 0.4);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            display: inline-block;
+            background: rgba(79, 70, 229, 0.2);
+            width: 80px;
+            height: 80px;
+            line-height: 80px;
+            border-radius: 50%;
+            box-shadow: inset 0 0 20px rgba(79, 70, 229, 0.3);
+        }
+
+        .feature-card h3 {
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+            color: #fff;
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* Stats Section */
+        .stats-section {
+            display: flex;
+            justify-content: center;
+            gap: 4rem;
+            padding: 4rem 2rem;
+            background: rgba(15, 23, 42, 0.8);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app-container">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="logo">
+                <span class="icon">⚕️</span> TriageX
+            </div>
+            <div class="nav-links">
+                <button id="btn-login-patient" class="btn btn-outline">Patient Login</button>
+                <button id="btn-login-doctor" class="btn btn-primary">Doctor Portal</button>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <header class="hero">
+            <div class="hero-content">
+                <h1>Next-Gen Healthcare <br><span>Powered by AI</span></h1>
+                <p>Experience the future of medicine today. Seamlessly connect with top specialists, utilize our
+                    advanced AI triage, and manage your health securely from anywhere.</p>
+                <div style="margin-top: 2rem; display: flex; gap: 1rem; align-items: center;">
+                    <div style="display: flex; align-items: center;">
+                        <img src="https://ui-avatars.com/api/?name=Dr+One&background=10B981&color=fff" alt="User"
+                            style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--background); margin-right: -10px; z-index: 3;">
+                        <img src="https://ui-avatars.com/api/?name=Dr+Two&background=3B82F6&color=fff" alt="User"
+                            style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--background); margin-right: -10px; z-index: 2;">
+                        <img src="https://ui-avatars.com/api/?name=Dr+Thr&background=F59E0B&color=fff" alt="User"
+                            style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--background); margin-right: 10px; z-index: 1;">
+                    </div>
+                    <span style="color: var(--text-muted); font-size: 0.9rem;">Join 10,000+ patients getting better
+                        care.</span>
+                </div>
+            </div>
+
+            <div class="hero-graphic">
+                <img src="https://images.unsplash.com/photo-1584982751601-97dcc096659c?auto=format&fit=crop&q=80&w=800"
+                    alt="AI Healthcare" class="ai-doctor-img">
+            </div>
+        </header>
+
+        <!-- Features Section -->
+        <section class="features">
+            <div style="text-align: center; margin-bottom: 1rem;"><span
+                    style="color: var(--primary); font-weight: 600; letter-spacing: 2px; text-transform: uppercase;">Why
+                    TriageX?</span></div>
+            <h2 class="section-title">Omnichannel Healthcare Ecosystem</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <h3>AI Triage Bot</h3>
+                    <p>Natural language processing analyzes your symptoms instantly, flagging critical priorities to
+                        doctors before you even connect.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📅</div>
+                    <h3>Smart Appointments</h3>
+                    <p>Dynamic live scheduling checks true database availability for in-person or telehealth slots
+                        without double-booking.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🛡️</div>
+                    <h3>Secure Profiles</h3>
+                    <p>Unified medical records, uploaded reports, and biometric authentication (Face ID) for our
+                        verified clinical specialists.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">📹</div>
+                    <h3>Seamless Telehealth</h3>
+                    <p>Launch directly into High-Definition, secure WebRTC encrypted video consults with your physician
+                        right from the dashboard.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">⚡</div>
+                    <h3>Live Queueing</h3>
+                    <p>WebSocket-powered dashboards provide real-time updates on your wait time, position in line, and
+                        doctor status.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">🏥</div>
+                    <h3>Omni-Access</h3>
+                    <p>Whether you're visiting the physical clinic or connecting remotely, TriageX bridges the gap for
+                        a continuous patient journey.</p>
+                </div>
+            </div>
+        </section>
+
+        <div class="stats-section">
+            <div class="stat-item">
+                <div class="stat-number">98%</div>
+                <div class="stat-label">Triage Accuracy</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">
+                    < 2m</div>
+                        <div class="stat-label">Avg Wait Time</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">24/7</div>
+                    <div class="stat-label">AI Availability</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">10k+</div>
+                    <div class="stat-label">Happy Patients</div>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                document.getElementById('btn-login-patient').addEventListener('click', () => {
+                    window.location.href = 'patient-login.html';
+                });
+                document.getElementById('btn-login-doctor').addEventListener('click', () => {
+                    window.location.href = 'doctor-login.html';
+                });
+            });
+        </script>
+</body>
+
+</html>

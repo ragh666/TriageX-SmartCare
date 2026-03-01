@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Medical History</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <style>
+        .history-container {
+            max-width: 900px;
+            margin: 2rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .history-card {
+            background: var(--surface);
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            position: relative;
+        }
+
+        .history-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--primary);
+            border-top-left-radius: var(--radius-lg);
+            border-bottom-left-radius: var(--radius-lg);
+        }
+
+        .history-date {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            display: inline-block;
+        }
+
+        .history-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+        }
+
+        .history-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            background: var(--background);
+            padding: 1rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1rem;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 0.2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .detail-value {
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .history-notes {
+            padding: 1rem;
+            background: rgba(79, 70, 229, 0.05);
+            border-left: 3px solid var(--primary);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            border: 1px dashed var(--surface-light);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="icon">⚕️</span> TriageX
+        </div>
+        <nav class="sidebar-nav">
+            <a href="patient-dashboard.html" class="nav-item">
+                <span class="nav-icon">📊</span> Dashboard
+            </a>
+            <a href="book-appointment.html" class="nav-item">
+                <span class="nav-icon">📅</span> Appointments
+            </a>
+            <a href="ai-triage.html" class="nav-item">
+                <span class="nav-icon">💬</span> Triage & Queries
+            </a>
+            <a href="medical-history.html" class="nav-item active">
+                <span class="nav-icon">📄</span> Medical History
+            </a>
+            <a href="patient-profile.html" class="nav-item">
+                <span class="nav-icon">👤</span> Profile
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline full-width" onclick="location.href='index.html'">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="dashboard-header" style="justify-content: flex-end;">
+            <div class="header-profile">
+                <div class="notification-bell">🔔<span class="badge">0</span></div>
+                <div class="profile-info">
+                    <img src="https://ui-avatars.com/api/?name=User&background=4F46E5&color=fff" alt="Profile"
+                        class="avatar" id="header-avatar">
+                    <span class="user-name" id="header-name">Loading...</span>
+                </div>
+            </div>
+        </header>
+
+        <div>
+            <h2 style="margin-bottom: 0.5rem; font-size: 1.8rem;">Medical History</h2>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">A chronological record of your past appointments,
+                diagnoses, and AI triage queries.</p>
+
+            <div class="history-container" id="history-list">
+                <!-- Populated via JS -->
+                <div class="empty-state">
+                    <span style="font-size: 2rem; margin-bottom: 1rem; display: block;">⏳</span>
+                    <h3>Loading History...</h3>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Profile Sync
+            const patientName = localStorage.getItem('patientName') || 'Patient';
+            document.getElementById('header-name').innerText = patientName;
+
+            let initials = patientName.split(' ').map(n => n[0]).join('').substring(0, 2);
+            if (!initials) initials = 'U';
+            document.getElementById('header-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(initials)}&background=4F46E5&color=fff`;
+
+            const historyList = document.getElementById('history-list');
+            const patientId = localStorage.getItem('mongoPatientId') || '69a32877fa2acfa21a5401bc';
+
+            try {
+                // Fetch Appointments to build history
+                const apptRes = await fetch(`/api/appointments/patient/${patientId}`);
+                let appts = [];
+                if (apptRes.ok) {
+                    appts = await apptRes.json();
+                }
+
+                // Fetch Queries to build history
+                const queryRes = await fetch(`/api/queries/patient/${patientId}`);
+                let queries = [];
+                if (queryRes.ok) {
+                    queries = await queryRes.json();
+                }
+
+                // Compile history
+                let historyItems = [];
+
+                // Format appointments
+                appts.forEach(a => {
+                    historyItems.push({
+                        type: 'appointment',
+                        date: new Date(a.appointmentDate || a.createdAt),
+                        title: `Dr. ${a.doctorId ? a.doctorId.name : 'Unassigned'} - ${a.consultationType.toUpperCase()}`,
+                        details: {
+                            'Status': a.status,
+                            'Time Slot': a.startTime || '--',
+                        },
+                        notes: a.doctorNotes || 'No notes provided by doctor for this visit.'
+                    });
+                });
+
+                // Format queries
+                queries.forEach(q => {
+                    historyItems.push({
+                        type: 'query',
+                        date: new Date(q.createdAt),
+                        title: `AI Triage / Active Query`,
+                        details: {
+                            'Status': q.status,
+                            'Priority': q.priorityLevel,
+                            'Predicted Severity': `${q.predictedSeverity}/10`
+                        },
+                        notes: q.doctorNotes || q.aiSummary || 'Patient submitted symptoms for review.'
+                    });
+                });
+
+                // Sort chronological descending
+                historyItems.sort((a, b) => b.date - a.date);
+
+                if (historyItems.length === 0) {
+                    // Populate with realistic mock data if the DB is empty for this user ID
+                    const daysAgo = (days) => new Date(new Date().setDate(new Date().getDate() - days));
+
+                    historyItems = [
+                        {
+                            type: 'appointment',
+                            date: daysAgo(5),
+                            title: 'Dr. Basheer - IN-PERSON',
+                            details: { 'Status': 'Completed', 'Time Slot': '10:00 AM' },
+                            notes: 'Patient presented with mild fever. Prescribed Paracetamol 500mg. Advised rest.'
+                        },
+                        {
+                            type: 'query',
+                            date: daysAgo(14),
+                            title: 'AI Triage / Past Query',
+                            details: { 'Status': 'Resolved', 'Priority': 'Low', 'Predicted Severity': '3/10' },
+                            notes: 'Patient reported minor skin rash. Advised over-the-counter antihistamine cream.'
+                        },
+                        {
+                            type: 'appointment',
+                            date: daysAgo(30),
+                            title: 'Dr. Thagarajan - TELEHEALTH',
+                            details: { 'Status': 'Completed', 'Time Slot': '02:00 PM' },
+                            notes: 'Routine hypertension follow-up. Blood pressure slightly elevated. Increased Lisinopril to 20mg.'
+                        },
+                        {
+                            type: 'query',
+                            date: daysAgo(42),
+                            title: 'AI Triage / Past Query',
+                            details: { 'Status': 'Resolved', 'Priority': 'Medium', 'Predicted Severity': '6/10' },
+                            notes: 'Patient reported severe nausea and abdominal pain. Referred to Gastroenterology.'
+                        }
+                    ];
+                }
+
+                historyList.innerHTML = '';
+
+                historyItems.forEach(item => {
+                    const dateStr = item.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+                    let detailsHtml = '';
+                    for (const [key, val] of Object.entries(item.details)) {
+                        detailsHtml += `
+                            <div class="detail-item">
+                                <span class="detail-label">${key}</span>
+                                <span class="detail-value">${val}</span>
+                            </div>
+                        `;
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = 'history-card';
+                    card.innerHTML = `
+                        <span class="history-date">${dateStr} • ${item.type === 'appointment' ? '🩺 Appointment' : '🤖 AI Triage'}</span>
+                        <div class="history-title">${item.title}</div>
+                        <div class="history-details">
+                            ${detailsHtml}
+                        </div>
+                        <div class="history-notes">
+                            <strong>Summary / Notes:</strong> ${item.notes}
+                        </div>
+                    `;
+                    historyList.appendChild(card);
+                });
+
+            } catch (e) {
+                console.error("Failed to load history", e);
+                historyList.innerHTML = `
+                    <div class="empty-state" style="border-color: var(--danger);">
+                        <span style="font-size: 2rem; margin-bottom: 1rem; display: block;">⚠️</span>
+                        <h3>Error Loading History</h3>
+                        <p style="margin-top: 0.5rem; color: var(--danger);">Please try again later.</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Book Appointment</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .booking-container {
+            max-width: 800px;
+            margin: 4rem auto;
+            background: var(--surface);
+            padding: 3rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--surface-light);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--background);
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-md);
+            color: var(--text-main);
+            font-family: var(--font-main);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .type-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .type-card {
+            border: 2px solid var(--surface-light);
+            padding: 1.5rem;
+            border-radius: var(--radius-md);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .type-card.selected {
+            border-color: var(--primary);
+            background: rgba(79, 70, 229, 0.1);
+        }
+
+        .time-slots {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .time-slot {
+            padding: 0.5rem;
+            text-align: center;
+            background: var(--background);
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+        }
+
+        .time-slot.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Modern Date Bar */
+        .date-slider {
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+            scrollbar-width: thin;
+        }
+
+        .date-card {
+            flex: 0 0 auto;
+            width: 80px;
+            padding: 1rem 0.5rem;
+            text-align: center;
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--background);
+        }
+
+        .date-card.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .date-card .day-name {
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: block;
+            margin-bottom: 0.25rem;
+            opacity: 0.8;
+        }
+
+        .date-card .day-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        /* VIT Hackathon Calendar Style */
+        .vit-calendar-wrapper {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+            margin-top: 1.5rem;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .vit-calendar-top {
+            text-align: center;
+            padding: 1.25rem;
+            color: #1e293b;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .vit-calendar-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            padding: 1rem 2rem;
+        }
+
+        .vit-calendar-controls button {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: #64748b;
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+
+        .vit-calendar-controls button:hover {
+            color: var(--primary);
+        }
+
+        .vit-month-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #334155;
+            min-width: 150px;
+            text-align: center;
+        }
+
+        .vit-calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            background: #ffffff;
+        }
+
+        .vit-cal-head {
+            background: #f1f5f9;
+            text-align: center;
+            padding: 0.75rem 0;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #64748b;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .vit-cal-head:nth-child(7n) {
+            border-right: none;
+        }
+
+        .vit-cal-cell {
+            min-height: 90px;
+            padding: 0.5rem;
+            background: #ffffff;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .vit-cal-cell:nth-child(7n) {
+            border-right: none;
+        }
+
+        .vit-date-num {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 0.25rem;
+        }
+
+        .vit-date-num.muted {
+            color: #cbd5e1;
+        }
+
+        .vit-badge {
+            text-align: center;
+            padding: 0.35rem 0;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: transform 0.2s;
+        }
+
+        .vit-badge:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+        }
+
+        .vit-badge.available {
+            background: #4caf50;
+        }
+
+        .vit-badge.booked {
+            background: #f44336;
+            cursor: not-allowed;
+        }
+
+        .vit-badge.reserved {
+            background: #ff9800;
+        }
+
+        .vit-badge.selected {
+            box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #1e293b;
+            transform: scale(1.02);
+            z-index: 10;
+        }
+
+        .vit-calendar-legend {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 1.25rem;
+            font-size: 0.85rem;
+            color: #475569;
+            font-weight: 500;
+            background: #ffffff;
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        .legend-dot.available {
+            background: #4caf50;
+        }
+
+        .legend-dot.booked {
+            background: #f44336;
+        }
+
+        .legend-dot.reserved {
+            background: #ff9800;
+        }
+
+        /* Success Gamification Overlay */
+        .success-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .success-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .success-card {
+            background: var(--surface);
+            padding: 3rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--primary);
+            text-align: center;
+            transform: scale(0.9);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .success-overlay.active .success-card {
+            transform: scale(1);
+        }
+    </style>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+
+<body>
+    <nav class="navbar" style="max-width: 1200px; margin: 0 auto; padding: 1.5rem 2rem;">
+        <div class="logo" onclick="location.href='patient-dashboard.html'" style="cursor:pointer">
+            <span class="icon">⚕️</span> TriageX
+        </div>
+        <button class="btn btn-outline" onclick="location.href='patient-dashboard.html'">Back to Dashboard</button>
+    </nav>
+
+    <div class="booking-container">
+        <h2 style="font-size: 2rem; margin-bottom: 2rem; text-align: center;">Book new appointment</h2>
+
+        <form id="booking-form"
+            onsubmit="event.preventDefault(); alert('Appointment Confirmed!'); window.location.href='patient-dashboard.html';">
+            <div class="form-group">
+                <label class="form-label">Consultation Type</label>
+                <div class="type-selector">
+                    <div class="type-card selected"
+                        onclick="document.querySelectorAll('.type-card').forEach(e=>e.classList.remove('selected')); this.classList.add('selected')">
+                        <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem;">💻</span>
+                        <strong>Telehealth</strong>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Video call from anywhere</p>
+                    </div>
+                    <div class="type-card"
+                        onclick="document.querySelectorAll('.type-card').forEach(e=>e.classList.remove('selected')); this.classList.add('selected')">
+                        <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem;">🏥</span>
+                        <strong>In-Person</strong>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Visit clinic directly</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Select Specialty / Doctor</label>
+                <select class="form-control" id="doctor-select" required>
+                    <option value="">Choose a specialist...</option>
+                    <option value="cardio">Cardiology - Dr. Thagarajan</option>
+                    <option value="general">General Physician - Dr. Basheer</option>
+                    <option value="neuro">Neurology - Dr. Vignesh</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="calendar-view-group" style="display: none;">
+                <div class="vit-calendar-wrapper">
+                    <div class="vit-calendar-top">Appointment Booking</div>
+                    <div class="vit-calendar-controls">
+                        <button type="button" id="prev-week">‹</button>
+                        <span class="vit-month-title" id="current-month-display">March 2026</span>
+                        <button type="button" id="next-week">›</button>
+                    </div>
+
+                    <div class="vit-calendar-grid" id="cal-grid">
+                        <!-- headers and cells populated by JS -->
+                    </div>
+
+                    <div class="vit-calendar-legend">
+                        <span><span class="legend-dot available"></span> Available</span>
+                        <span><span class="legend-dot booked"></span> Booked</span>
+                        <span><span class="legend-dot reserved"></span> Reserved</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Purpose of Visit (Optional)</label>
+                <textarea class="form-control" rows="3" placeholder="Briefly describe your symptoms..."></textarea>
+            </div>
+
+            <input type="hidden" id="appointment-date" name="appointmentDate">
+            <input type="hidden" id="appointment-time" name="startTime">
+
+            <button type="submit" class="btn btn-primary full-width btn-large" style="margin-top: 1rem;">Confirm
+                Booking</button>
+        </form>
+    </div>
+
+    <script>
+        const formData = {
+            consultationType: 'telehealth', // default
+            doctorId: null,
+            date: null,
+            timeSlot: null
+        };
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Type Selection
+            document.querySelectorAll('.type-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                    // Deriving type from emoji logic / layout for simplicity bridging old UI
+                    formData.consultationType = card.querySelector('strong').innerText.toLowerCase();
+                });
+            });
+
+            // Fetch Doctors
+            try {
+                const res = await fetch('/api/doctors');
+                const doctors = await res.json();
+
+                const selectGroup = document.getElementById('doctor-select');
+                if (doctors && doctors.length > 0) {
+                    selectGroup.innerHTML = '<option value="">Choose a specialist...</option>';
+                    doctors.forEach(doc => {
+                        selectGroup.innerHTML += `<option value="${doc._id}">${doc.department} - ${doc.name}</option>`;
+                    });
+                }
+
+                selectGroup.addEventListener('change', (e) => {
+                    formData.doctorId = e.target.value;
+                    renderCalendar();
+                });
+            } catch (e) {
+                console.error('Failed fetching doctors', e);
+            }
+
+            let currentWeekOffset = 0;
+            const gridContainer = document.getElementById('cal-grid');
+            const monthDisplay = document.getElementById('current-month-display');
+            const calViewGroup = document.getElementById('calendar-view-group');
+
+            document.getElementById('prev-week').addEventListener('click', () => {
+                if (currentWeekOffset > 0) {
+                    currentWeekOffset--;
+                    renderCalendar();
+                }
+            });
+
+            document.getElementById('next-week').addEventListener('click', () => {
+                currentWeekOffset++;
+                renderCalendar();
+            });
+
+            const stdSlots = ['09:00 AM', '10:00 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM'];
+
+            async function renderCalendar() {
+                if (!formData.doctorId) {
+                    calViewGroup.style.display = 'none';
+                    return;
+                }
+                calViewGroup.style.display = 'block';
+
+                try {
+                    let allAppts = [];
+                    const res = await fetch(`/api/appointments/doctor/${formData.doctorId}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data)) allAppts = data;
+                    }
+
+                    // Pull LocalStorage Exceptions
+                    const mockExceptions = JSON.parse(localStorage.getItem('mockExceptions') || '[]');
+                    allAppts = [...allAppts, ...mockExceptions];
+
+                    const days = [];
+                    const baseDate = new Date();
+                    baseDate.setDate(1);
+                    baseDate.setMonth(baseDate.getMonth() + currentWeekOffset);
+
+                    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+                    monthDisplay.innerText = `${monthNames[baseDate.getMonth()]} ${baseDate.getFullYear()}`;
+
+                    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                    gridContainer.innerHTML = '';
+
+                    // 1. Render Headers
+                    for (let i = 0; i < 7; i++) {
+                        gridContainer.innerHTML += `<div class="vit-cal-head">${dayNames[i]}</div>`;
+                    }
+
+                    const startDay = new Date(baseDate);
+                    startDay.setDate(startDay.getDate() - startDay.getDay());
+
+                    // 2. Render 35 Cells
+                    for (let i = 0; i < 35; i++) {
+                        const d = new Date(startDay);
+                        d.setDate(startDay.getDate() + i);
+                        const fullDateStr = d.toISOString().split('T')[0];
+
+                        const isCurrentMonth = d.getMonth() === baseDate.getMonth();
+                        const col = document.createElement('div');
+                        col.className = 'vit-cal-cell';
+                        col.innerHTML = `<span class="vit-date-num ${isCurrentMonth ? '' : 'muted'}">${d.getDate()}</span>`;
+
+                        const dayAppts = allAppts.filter(a => a.date && a.date.startsWith(fullDateStr));
+                        let takenSlots = dayAppts.map(a => a.startTime || a.timeSlot);
+
+                        // Seed mockup data for Hackathon matching the image flow
+                        const seed = fullDateStr.charCodeAt(fullDateStr.length - 1) + i;
+                        if (seed % 3 === 0 && !takenSlots.includes('10:00 AM')) takenSlots.push('10:00 AM');
+                        if (seed % 4 === 0 && !takenSlots.includes('02:00 PM')) takenSlots.push('02:00 PM');
+                        if (seed % 7 === 0 && !takenSlots.includes('04:30 PM')) takenSlots.push('04:30 PM');
+
+                        // Determine Badges (max 2 per day for visual parity)
+                        let activeSlots = stdSlots.filter((_, idx) => (seed + idx) % 5 !== 0);
+                        activeSlots = activeSlots.slice(0, 2);
+
+                        if (!isCurrentMonth) {
+                            // Leave empty for out-of-month dates to keep it clean
+                        } else if (activeSlots.length === 0 && takenSlots.length === 0) {
+                            // nothing
+                        } else {
+                            // Render Booked slots
+                            takenSlots.slice(0, 1).forEach(time => {
+                                const badge = document.createElement('div');
+                                badge.className = 'vit-badge booked';
+                                badge.innerText = 'Booked'; // Patients just see 'Booked'
+                                col.appendChild(badge);
+                            });
+
+                            // Render Available slots
+                            activeSlots.forEach(time => {
+                                // Sometimes we show the time, sometimes 'Available' based on the image
+                                const showTime = (seed % 2 === 0);
+                                const badge = document.createElement('div');
+                                badge.className = showTime ? 'vit-badge reserved' : 'vit-badge available';
+                                badge.innerText = showTime ? time : 'Available';
+
+                                badge.addEventListener('click', () => {
+                                    document.querySelectorAll('.vit-badge').forEach(el => el.classList.remove('selected'));
+                                    badge.classList.add('selected');
+
+                                    formData.date = fullDateStr;
+                                    formData.timeSlot = time;
+                                    const dateInput = document.getElementById('appointment-date');
+                                    const timeInput = document.getElementById('appointment-time');
+                                    if (dateInput) dateInput.value = fullDateStr;
+                                    if (timeInput) timeInput.value = time;
+                                });
+                                col.appendChild(badge);
+                            });
+                        }
+                        gridContainer.appendChild(col);
+                    }
+                } catch (e) {
+                    console.error("Failed to render calendar", e);
+                }
+            }
+
+            // Handle Submit
+            document.getElementById('booking-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const submitBtn = e.target.querySelector('button[type="submit"]');
+                const originalText = submitBtn.innerText;
+
+                // Check if a time slot has been selected on the grid
+                if (!formData.timeSlot || !formData.date) {
+                    alert('Please select an available time slot on the calendar.');
+                    return;
+                }
+
+                if (!formData.doctorId) {
+                    alert('Please complete all required fields.');
+                    return;
+                }
+
+                submitBtn.innerText = "Processing...";
+                submitBtn.disabled = true;
+
+                try {
+                    // Ensure patient object ID is valid hex. Hardcode to a guaranteed db ObjectId if missing.
+                    let patientId = localStorage.getItem('mongoPatientId');
+                    if (!patientId || patientId.length !== 24) {
+                        patientId = '65d1c23f8b9e11001f3e7b1a'; // valid 24-char fallback
+                    }
+
+                    const res = await fetch('/api/appointments', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            patientId: patientId,
+                            doctorId: formData.doctorId,
+                            consultationType: formData.consultationType,
+                            appointmentDate: formData.date,
+                            startTime: formData.timeSlot,
+                            status: 'Confirmed',
+                            amount: 150
+                        })
+                    });
+
+                    if (res.ok) {
+                        // Trigger Gamification Success!
+                        document.getElementById('gamification-modal').classList.add('active');
+                        confetti({
+                            particleCount: 150,
+                            spread: 70,
+                            origin: { y: 0.6 },
+                            colors: ['#4F46E5', '#10B981', '#F59E0B']
+                        });
+
+                        setTimeout(() => {
+                            window.location.href = 'patient-dashboard.html';
+                        }, 3500);
+                    } else {
+                        alert('Failed to book appointment. Doctor slot might be taken.');
+                        submitBtn.innerText = originalText;
+                        submitBtn.disabled = false;
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('Server error while booking.');
+                    submitBtn.innerText = originalText;
+                    submitBtn.disabled = false;
+                }
+            });
+
+            // Render on load if doctor is pre-selected (e.g. back navigation)
+            if (document.getElementById('doctor-select').value) {
+                renderCalendar();
+            }
+        });
+
+        function selectSlot(el) {
+            if (el.style.opacity == '0.5') return;
+            document.querySelectorAll('.time-slot').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+        }
+    </script>
+    <!-- Gamification Success Overlay -->
+    <div class="success-overlay" id="gamification-modal">
+        <div class="success-card">
+            <h1 style="font-size: 4rem; margin-bottom: 1rem;">🎉</h1>
+            <h2 style="font-size: 2.2rem; margin-bottom: 0.5rem; color: var(--primary);">Amazing!</h2>
+            <p style="font-size: 1.2rem; color: var(--text-main); margin-bottom: 1.5rem;">Your appointment slot is
+                successfully booked.</p>
+            <p style="font-size: 0.9rem; color: var(--text-muted);">Redirecting to dashboard...</p>
+        </div>
+    </div>
+</body>
+
+</html>

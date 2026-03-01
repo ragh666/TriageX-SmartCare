@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Doctor Query Review</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        .split-view {
+            display: flex;
+            gap: 1.5rem;
+            height: calc(100vh - 130px);
+        }
+
+        .query-sidebar {
+            width: 330px;
+            min-width: 300px;
+            background: var(--surface);
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .query-detail {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .query-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .query-card {
+            background: var(--background);
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .query-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-1px);
+        }
+
+        .query-card.active {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
+        }
+
+        .detail-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--surface-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .detail-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* ENLARGED AI Summary Box */
+        .ai-summary-box {
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(139, 92, 246, 0.08));
+            border: 1px solid rgba(79, 70, 229, 0.35);
+            padding: 1.75rem;
+            border-radius: var(--radius-md);
+            min-height: 220px;
+        }
+
+        .ai-summary-box .ai-header {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+        }
+
+        .ai-summary-box .ai-text {
+            line-height: 1.9;
+            font-size: 1.1rem;
+            color: #e2e8f0;
+            margin-bottom: 1.25rem;
+        }
+
+        .ai-severity-bar {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+            padding: 0.75rem 1rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+        }
+
+        .ai-severity-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            min-width: 80px;
+        }
+
+        .severity-track {
+            flex: 1;
+            height: 8px;
+            background: var(--surface-light);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+
+        .severity-fill {
+            height: 100%;
+            background: linear-gradient(to right, #4caf50, #ff9800, #f44336);
+            border-radius: 99px;
+            transition: width 0.8s ease;
+        }
+
+        .severity-value {
+            font-weight: 700;
+            font-size: 1rem;
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .chat-transcript {
+            background: var(--background);
+            padding: 1.25rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--surface-light);
+        }
+
+        .response-area {
+            padding: 1.25rem 1.5rem;
+            border-top: 1px solid var(--surface-light);
+            background: rgba(15, 23, 42, 0.5);
+            flex-shrink: 0;
+        }
+
+        .medication-chip {
+            display: inline-block;
+            background: rgba(79, 70, 229, 0.2);
+            border: 1px solid rgba(79, 70, 229, 0.4);
+            color: #A78BFA;
+            padding: 0.3rem 0.85rem;
+            border-radius: 9999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-right: 0.5rem;
+            margin-top: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .medication-chip:hover {
+            background: rgba(79, 70, 229, 0.35);
+        }
+
+        /* Prescription Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: var(--radius-md);
+            width: 460px;
+            max-width: 94vw;
+            border: 1px solid var(--surface-light);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            font-weight: 600;
+            z-index: 99999;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            pointer-events: none;
+            color: white;
+            font-size: 0.95rem;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Emergency Call Overlay */
+        .emergency-call-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 99998;
+            flex-direction: column;
+        }
+
+        .emergency-call-overlay.active {
+            display: flex;
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="icon">⚕️</span> Doctor Portal
+        </div>
+        <nav class="sidebar-nav">
+            <a href="doctor-dashboard.html" class="nav-item">
+                <span class="nav-icon">📊</span> Overview
+            </a>
+            <a href="doctor-query.html" class="nav-item active">
+                <span class="nav-icon">💬</span> Pending Queries
+            </a>
+            <a href="doctor-schedule.html" class="nav-item">
+                <span class="nav-icon">📅</span> Calendar & Slots
+            </a>
+            <a href="doctor-profile.html" class="nav-item">
+                <span class="nav-icon">⚙️</span> Settings & Profile
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline full-width" onclick="location.href='index.html'">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" style="padding: 1.5rem 2rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 1.25rem;">
+            <h2>Query Review & Triage Resolution</h2>
+            <div style="display:flex; gap:0.75rem;">
+                <button class="btn btn-outline btn-sm" onclick="refreshQueries()">🔄 Refresh</button>
+                <button class="btn btn-primary btn-sm" onclick="location.href='doctor-dashboard.html'">←
+                    Dashboard</button>
+            </div>
+        </div>
+
+        <div class="split-view">
+            <!-- Query List -->
+            <div class="query-sidebar">
+                <div style="padding: 1rem; border-bottom: 1px solid var(--surface-light);">
+                    <input type="text" class="search-input" id="query-search" placeholder="Search queries..."
+                        style="width:100%; padding:0.5rem 1rem;" oninput="filterQueries(this.value)">
+                </div>
+                <div class="query-list-container" id="query-list-container">
+                    <div class="query-card active" data-patient="John Doe" data-age="45M" data-id="P-98234"
+                        data-sev="9.8" data-priority="high"
+                        data-summary="Patient reports severe sub-sternal chest pain radiating to the left arm for the past 20 minutes. Accompanied by shortness of breath and diaphoresis. Given patient history of Hypertension, AI predicts high probability of ACS (Acute Coronary Syndrome). Immediate emergency intervention is strongly recommended."
+                        data-symptoms="Severe chest pain, radiating to left arm. Started 20 mins ago, sweating."
+                        data-actions="Initiate Emergency Protocol|Aspirin 324mg|Nitroglycerin"
+                        onclick="selectQueryCard(this)">
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 0.5rem;">
+                            <span class="indicator-high query-status" style="padding:0.1rem 0.5rem;">Sev: 9.8</span>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">10m ago</span>
+                        </div>
+                        <h4 style="margin-bottom: 0.2rem;">John Doe (45M)</h4>
+                        <p
+                            style="font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            Severe chest pain, radiating to left arm...</p>
+                    </div>
+                    <div class="query-card" data-patient="Robert Chen" data-age="62M" data-id="P-73821" data-sev="7.2"
+                        data-priority="mid"
+                        data-summary="Patient has been experiencing persistent high fever of 103°F for the past 3 days. History of immune deficiency noted. AI analysis suggests possible bacterial infection or underlying inflammatory condition. Antibiotic therapy and blood panel recommended."
+                        data-symptoms="High fever 103°F for 3 days, fatigue, chills, loss of appetite."
+                        data-actions="Complete Blood Count|Antibiotic Therapy|Hydration Protocol"
+                        onclick="selectQueryCard(this)">
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 0.5rem;">
+                            <span class="indicator-pending query-status" style="padding:0.1rem 0.5rem;">Sev: 7.2</span>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">1h ago</span>
+                        </div>
+                        <h4 style="margin-bottom: 0.2rem;">Robert Chen (62M)</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">High fever 103F for 3 days</p>
+                    </div>
+                    <div class="query-card" data-patient="Lisa Wong" data-age="28F" data-id="P-45612" data-sev="2.1"
+                        data-priority="low"
+                        data-summary="Patient is requesting a routine refill for her daily multi-vitamin supplement. No adverse drug interactions detected. Previous prescription was issued 30 days ago. Refill is safe to approve. Standard 30-day supply recommended."
+                        data-symptoms="Refill request for daily multi-vitamins."
+                        data-actions="Approve Refill|30-Day Supply" onclick="selectQueryCard(this)">
+                        <div style="display:flex; justify-content:space-between; margin-bottom: 0.5rem;">
+                            <span class="indicator-responded query-status"
+                                style="background: rgba(255,255,255,0.1); border-color:transparent; color: var(--text-muted); padding:0.1rem 0.5rem;">Sev:
+                                2.1</span>
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">3h ago</span>
+                        </div>
+                        <h4 style="margin-bottom: 0.2rem;">Lisa Wong (28F)</h4>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">Refill request for daily multi-vitamins
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Query Detail -->
+            <div class="query-detail">
+                <div class="detail-header">
+                    <div>
+                        <h3 style="margin-bottom: 0.2rem; display:flex; align-items:center; gap:0.5rem;"
+                            id="detail-name">
+                            John Doe <span style="font-size: 0.9rem; font-weight: 400; color: var(--text-muted);"
+                                id="detail-id">ID: P-98234</span>
+                        </h3>
+                        <p style="font-size: 0.85rem; color:var(--text-muted);" id="detail-meta">45 Years • Male • O+ •
+                            Hypertension</p>
+                    </div>
+                    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                        <button class="btn btn-outline btn-sm" onclick="callCurrentPatient()">📞 Call Patient</button>
+                        <button class="btn btn-outline btn-sm" onclick="viewPatientChart()">📋 View Chart</button>
+                    </div>
+                </div>
+
+                <div class="detail-body">
+                    <!-- ENLARGED AI Case Summary -->
+                    <div class="ai-summary-box">
+                        <div class="ai-header">
+                            <span style="font-size:1.5rem;">✨</span>
+                            <strong style="color: #A78BFA; font-size: 1.15rem;">AI Case Summary</strong>
+                            <span
+                                style="margin-left:auto; font-size:0.75rem; color:var(--text-muted); background:rgba(167,139,250,0.15); padding:0.2rem 0.6rem; border-radius:99px;">Gemini
+                                2.0 Pro</span>
+                        </div>
+
+                        <!-- Severity Bar -->
+                        <div class="ai-severity-bar">
+                            <span class="ai-severity-label">Severity</span>
+                            <div class="severity-track">
+                                <div class="severity-fill" id="severity-fill" style="width: 98%;"></div>
+                            </div>
+                            <span class="severity-value" id="severity-value" style="color:#f44336;">9.8</span>
+                        </div>
+
+                        <p class="ai-text" id="ai-summary-text">
+                            Patient reports severe sub-sternal chest pain radiating to the left arm for the past 20
+                            minutes.
+                            Accompanied by shortness of breath and diaphoresis. Given patient history of Hypertension,
+                            AI predicts high probability of ACS (Acute Coronary Syndrome). Immediate emergency
+                            intervention is strongly recommended.
+                        </p>
+                        <div>
+                            <strong style="font-size: 0.95rem; color:var(--text-muted);">💊 Suggested
+                                Actions:</strong><br>
+                            <span id="action-chips">
+                                <span class="medication-chip"
+                                    onclick="applyAction('Initiate Emergency Protocol')">Initiate Emergency
+                                    Protocol</span>
+                                <span class="medication-chip" onclick="applyAction('Aspirin 324mg')">Aspirin
+                                    324mg</span>
+                                <span class="medication-chip"
+                                    onclick="applyAction('Nitroglycerin')">Nitroglycerin</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 style="margin-bottom: 0.8rem; font-size: 1rem;">💬 Raw Chat Transcript</h4>
+                        <div class="chat-transcript" style="display: flex; flex-direction: column; gap: 0.75rem;"
+                            id="chat-transcript">
+                            <div
+                                style="align-self: flex-start; background: var(--surface-light); padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.9rem; max-width: 80%;">
+                                I'm experiencing really bad chest pain right now.
+                            </div>
+                            <div
+                                style="align-self: flex-start; background: var(--surface-light); padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.9rem; max-width: 80%;">
+                                It started about 20 mins ago and my left arm feels heavy too. I'm sweating.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="response-area">
+                    <h4 style="margin-bottom: 0.75rem; font-size: 0.95rem;">📝 Clinical Response</h4>
+                    <textarea class="search-input" id="clinical-response"
+                        style="width: 100%; height: 90px; border-radius: 8px; padding: 0.85rem; resize: none; margin-bottom: 0.85rem; font-family: 'Outfit', sans-serif; font-size: 0.9rem;"
+                        placeholder="Type your response to the patient, or generate a prescription..."></textarea>
+
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; flex-wrap:wrap; gap:0.5rem;">
+                        <button class="btn btn-outline btn-sm" style="border-color: var(--danger); color: #FCA5A5;"
+                            onclick="convertToEmergency()">🚨 Convert to Emergency</button>
+                        <div style="display: flex; gap: 0.75rem;">
+                            <button class="btn btn-secondary btn-sm" onclick="openPrescribeModal()">💊 Prescribe
+                                Rx</button>
+                            <button class="btn btn-primary btn-sm" id="btn-resolve" onclick="resolveCurrentQuery()">✅
+                                Send Resolution</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast -->
+    <div class="toast" id="toast-notif" style="background:#10B981;"></div>
+
+    <!-- Prescription Modal -->
+    <div class="modal-overlay" id="prescribe-modal">
+        <div class="modal-card">
+            <h3 style="margin-bottom:1.5rem;">💊 Write Prescription</h3>
+            <div style="margin-bottom:1rem;">
+                <label
+                    style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-size:0.9rem;">Medication
+                    Name</label>
+                <input type="text" id="rx-med" class="form-control" placeholder="e.g. Amoxicillin 500mg"
+                    style="width:100%; padding:0.5rem; background:var(--background); color:white; border:1px solid var(--surface-light);">
+            </div>
+            <div style="margin-bottom:1rem;">
+                <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-size:0.9rem;">Dosage &
+                    Frequency</label>
+                <input type="text" id="rx-dose" class="form-control" placeholder="e.g. 1 tablet twice daily for 7 days"
+                    style="width:100%; padding:0.5rem; background:var(--background); color:white; border:1px solid var(--surface-light);">
+            </div>
+            <div style="margin-bottom:1.5rem;">
+                <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-size:0.9rem;">Special
+                    Instructions</label>
+                <textarea class="form-control" id="rx-notes" placeholder="e.g. Take with food. Avoid alcohol."
+                    style="width:100%; padding:0.5rem; background:var(--background); color:white; border:1px solid var(--surface-light); height:70px; resize:none;"></textarea>
+            </div>
+            <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+                <button class="btn btn-outline"
+                    onclick="document.getElementById('prescribe-modal').classList.remove('active')">Cancel</button>
+                <button class="btn btn-primary" onclick="savePrescription()">💾 Issue Prescription</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calling Overlay (for calling patient from query page) -->
+    <div class="modal-overlay" id="calling-overlay">
+        <div class="modal-card" style="text-align:center; padding:2.5rem 2rem; max-width:360px;">
+            <div style="position:relative; width:120px; height:120px; margin:0 auto 1.5rem;">
+                <div
+                    style="position:absolute; inset:0; border-radius:50%; border:2px solid #10B981; animation:ripple-q 2s linear infinite;">
+                </div>
+                <div
+                    style="position:absolute; inset:0; border-radius:50%; border:2px solid #10B981; animation:ripple-q 2s linear 0.6s infinite;">
+                </div>
+                <img id="calling-avatar" src="https://ui-avatars.com/api/?name=Patient&background=10B981&color=fff"
+                    style="width:120px; height:120px; border-radius:50%; border:4px solid #10B981; position:relative; z-index:2; object-fit:cover;"
+                    alt="Patient">
+            </div>
+            <h2 style="font-size:1.6rem; margin-bottom:0.4rem;" id="calling-name">Calling Patient...</h2>
+            <p style="color:var(--text-muted); margin-bottom:2rem;">📞 Connecting secure audio channel...</p>
+            <div style="display:flex; gap:1.5rem; justify-content:center;">
+                <button
+                    style="width:65px; height:65px; border-radius:50%; background:#f44336; border:none; font-size:1.6rem; cursor:pointer; box-shadow:0 8px 20px rgba(239,68,68,0.4); transition:all 0.3s;"
+                    onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"
+                    onclick="endCall()" title="Hang Up">📵</button>
+                <button
+                    style="width:65px; height:65px; border-radius:50%; background:#10B981; border:none; font-size:1.6rem; cursor:pointer; box-shadow:0 8px 20px rgba(16,185,129,0.4); transition:all 0.3s;"
+                    onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'"
+                    onclick="connectVideoCall()" title="Switch to Video">📹</button>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        @keyframes ripple-q {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(2.2);
+                opacity: 0;
+            }
+        }
+    </style>
+
+    <script>
+        let currentPatientName = 'John Doe';
+        window.currentActiveQueryId = null;
+
+        function showToast(msg, color = '#10B981') {
+            const t = document.getElementById('toast-notif');
+            t.textContent = msg;
+            t.style.background = color;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function applyAction(action) {
+            const textarea = document.getElementById('clinical-response');
+            textarea.value += (textarea.value ? '\n' : '') + '• ' + action;
+            showToast(`✅ "${action}" added to response`);
+        }
+
+        function filterQueries(val) {
+            const q = val.toLowerCase();
+            document.querySelectorAll('.query-card').forEach(card => {
+                card.style.display = card.textContent.toLowerCase().includes(q) ? 'block' : 'none';
+            });
+        }
+
+        function refreshQueries() {
+            showToast('🔄 Queries refreshed');
+        }
+
+        function selectQueryCard(card) {
+            document.querySelectorAll('.query-card').forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+
+            const name = card.dataset.patient;
+            const age = card.dataset.age;
+            const id = card.dataset.id;
+            const sev = parseFloat(card.dataset.sev);
+            const summary = card.dataset.summary;
+            const symptoms = card.dataset.symptoms;
+            const actions = card.dataset.actions ? card.dataset.actions.split('|') : [];
+
+            currentPatientName = name;
+            document.getElementById('detail-name').innerHTML = `${name} <span style="font-size: 0.9rem; font-weight: 400; color: var(--text-muted);">ID: ${id}</span>`;
+            document.getElementById('ai-summary-text').textContent = summary;
+
+            // Update severity bar
+            const pct = Math.round(sev * 10);
+            document.getElementById('severity-fill').style.width = pct + '%';
+            const sevEl = document.getElementById('severity-value');
+            sevEl.textContent = sev;
+            sevEl.style.color = sev >= 8 ? '#f44336' : sev >= 5 ? '#ff9800' : '#4caf50';
+
+            // Update action chips
+            document.getElementById('action-chips').innerHTML = actions.map(a =>
+                `<span class="medication-chip" onclick="applyAction('${a}')">${a}</span>`
+            ).join('');
+
+            // Update transcript
+            document.getElementById('chat-transcript').innerHTML = `
+                <div style="align-self: flex-start; background: var(--surface-light); padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.9rem; max-width: 80%;">
+                    ${symptoms}
+                </div>`;
+        }
+
+        function callCurrentPatient() {
+            document.getElementById('calling-name').textContent = `Calling ${currentPatientName}...`;
+            document.getElementById('calling-avatar').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentPatientName)}&background=10B981&color=fff`;
+            document.getElementById('calling-overlay').classList.add('active');
+        }
+
+        function endCall() {
+            document.getElementById('calling-overlay').classList.remove('active');
+            showToast('📵 Call ended');
+        }
+
+        function connectVideoCall() {
+            window.location.href = `video-call.html?dr=${encodeURIComponent(currentPatientName)}`;
+        }
+
+        function viewPatientChart() {
+            showToast('📋 Opening full patient medical chart...', '#4F46E5');
+            setTimeout(() => {
+                window.location.href = 'medical-history.html';
+            }, 800);
+        }
+
+        function openPrescribeModal() {
+            document.getElementById('prescribe-modal').classList.add('active');
+        }
+
+        function savePrescription() {
+            const med = document.getElementById('rx-med').value;
+            const dose = document.getElementById('rx-dose').value;
+            if (!med) { showToast('⚠️ Enter medication name', '#f44336'); return; }
+            document.getElementById('prescribe-modal').classList.remove('active');
+            const textarea = document.getElementById('clinical-response');
+            textarea.value += (textarea.value ? '\n' : '') + `Rx: ${med} — ${dose}`;
+            showToast(`💊 Prescription for ${med} issued!`);
+        }
+
+        function convertToEmergency() {
+            if (confirm(`Convert ${currentPatientName}'s query to Emergency Booking?\n\nThis will notify the emergency team immediately.`)) {
+                showToast('🚨 Emergency booking created! Team notified.', '#f44336');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const queryListContainer = document.getElementById('query-list-container');
+
+            try {
+                const res = await fetch('/api/queries/doctor/all');
+                const queries = await res.json();
+
+                if (queries && queries.length > 0) {
+                    queryListContainer.innerHTML = '';
+                    queries.forEach((q, index) => {
+                        appendQueryToDOM(q, index === 0);
+                    });
+                }
+            } catch (e) {
+                console.error("Failed to fetch dashboard queries", e);
+            }
+
+            const socket = io();
+            socket.on('new_query', (query) => {
+                appendQueryToDOM(query, false, true);
+                const newCard = queryListContainer.firstElementChild;
+                if (newCard) {
+                    newCard.style.transition = 'all 0.5s';
+                    newCard.style.backgroundColor = 'rgba(79, 70, 229, 0.2)';
+                    setTimeout(() => { newCard.style.backgroundColor = 'var(--background)'; }, 1500);
+                }
+            });
+
+            function appendQueryToDOM(q, makeActive = false, prepend = false) {
+                const isHigh = q.priorityLevel === 'Critical' || q.priorityLevel === 'High';
+                const badgeClass = isHigh ? 'indicator-high' : 'indicator-pending';
+                const created = new Date(q.createdAt);
+                const mins = Math.round((new Date() - created) / 60000);
+                const timeStr = mins < 60 ? `${mins}m ago` : `${Math.round(mins / 60)}h ago`;
+                const name = q.patientId ? q.patientId.name : 'Unknown Patient';
+                const age = q.patientId ? q.patientId.age : 'N/A';
+
+                const div = document.createElement('div');
+                div.className = `query-card ${makeActive ? 'active' : ''}`;
+                div.dataset.patient = name;
+                div.dataset.age = age;
+                div.dataset.id = q._id ? q._id.toString().substring(0, 6) : 'Unk';
+                div.dataset.sev = q.predictedSeverity || '5';
+                div.dataset.summary = q.aiSummary || '';
+                div.dataset.symptoms = q.symptomsDescription || '';
+                div.onclick = function () { selectQueryCard(this); };
+
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; margin-bottom: 0.5rem;">
+                        <span class="${badgeClass} query-status" style="padding:0.1rem 0.5rem;">Sev: ${q.predictedSeverity}</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">${timeStr}</span>
+                    </div>
+                    <h4 style="margin-bottom: 0.2rem;">${name} (${age})</h4>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${q.symptomsDescription}</p>
+                `;
+
+                if (prepend) queryListContainer.prepend(div);
+                else queryListContainer.appendChild(div);
+
+                if (makeActive) div.click();
+            }
+
+            window.resolveCurrentQuery = async function () {
+                const btn = document.getElementById('btn-resolve');
+                const responseText = document.getElementById('clinical-response').value;
+                if (!responseText.trim()) {
+                    showToast('⚠️ Write a response before sending!', '#f44336');
+                    return;
+                }
+
+                const origText = btn.innerText;
+                btn.innerText = "Sending...";
+                btn.disabled = true;
+
+                if (window.currentActiveQueryId) {
+                    try {
+                        const res = await fetch(`/api/queries/${window.currentActiveQueryId}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ status: 'Resolved' })
+                        });
+                        if (res.ok) {
+                            document.querySelector('.query-card.active').style.opacity = '0.4';
+                            document.getElementById('chat-transcript').innerHTML = '<div style="color:#10B981; padding:1rem; text-align:center;">✅ Query Resolved & Sent to Patient</div>';
+                            showToast('✅ Resolution sent to patient!');
+                        } else {
+                            showToast('❌ Error resolving query', '#f44336');
+                        }
+                    } catch (e) {
+                        showToast('❌ Connection error', '#f44336');
+                    }
+                } else {
+                    // Mock behavior for static queries
+                    document.querySelector('.query-card.active').style.opacity = '0.4';
+                    document.getElementById('chat-transcript').innerHTML = '<div style="color:#10B981; padding:1rem; text-align:center;">✅ Query Resolved & Response Sent</div>';
+                    document.getElementById('clinical-response').value = '';
+                    showToast('✅ Resolution sent to patient!');
+                }
+
+                btn.innerText = origText;
+                btn.disabled = false;
+            };
+        });
+    </script>
+</body>
+
+</html>

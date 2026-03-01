@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Blockchain Consent Management</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <style>
+        .blockchain-header {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(15, 23, 42, 0.8));
+            border: 1px solid var(--primary);
+            border-radius: var(--radius-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .blockchain-header::after {
+            content: '🌐 Web3 Secured';
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            font-size: 0.8rem;
+            color: var(--primary);
+            font-weight: 600;
+            background: rgba(79, 70, 229, 0.2);
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+        }
+
+        .consent-card {
+            background: var(--surface);
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .consent-card:hover {
+            border-color: rgba(79, 70, 229, 0.5);
+            background: rgba(15, 23, 42, 0.6);
+        }
+
+        .doctor-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .doctor-meta img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--surface-light);
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--success);
+        }
+
+        input:focus+.slider {
+            box-shadow: 0 0 1px var(--success);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(26px);
+        }
+
+        .tx-hash {
+            font-family: monospace;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            display: inline-block;
+        }
+
+        /* Access Log */
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .log-table th,
+        .log-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--surface-light);
+        }
+
+        .log-table th {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .log-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo" style="cursor: pointer;" onclick="location.href='index.html'">
+            <span class="icon">⚕️</span> TriageX
+        </div>
+        <nav class="sidebar-nav">
+            <a href="patient-dashboard.html" class="nav-item">
+                <span class="nav-icon">📊</span> Dashboard
+            </a>
+            <a href="book-appointment.html" class="nav-item">
+                <span class="nav-icon">📅</span> Appointments
+            </a>
+            <a href="ai-triage.html" class="nav-item">
+                <span class="nav-icon">💬</span> Triage & Queries
+            </a>
+            <a href="patient-profile.html" class="nav-item">
+                <span class="nav-icon">📄</span> Medical History
+            </a>
+            <a href="consent.html" class="nav-item active">
+                <span class="nav-icon">🔗</span> Wallet & Consent
+            </a>
+            <a href="patient-profile.html" class="nav-item">
+                <span class="nav-icon">👤</span> Profile
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline full-width" onclick="location.href='index.html'">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" style="padding: 2.5rem;">
+        <div class="blockchain-header">
+            <div style="font-size: 3rem;">🔗</div>
+            <div>
+                <h2 style="margin-bottom: 0.5rem;">Data Consent & Wallet</h2>
+                <p style="color: var(--text-muted); margin: 0; max-width: 600px;">
+                    Control exactly who has access to your medical records using Ethereum blockchain smart contracts.
+                    Granularly grant
+                    or revoke access instantly. No central authority can override your settings.
+                </p>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+            <!-- Main Content Area -->
+            <div>
+                <h3 style="margin-bottom: 1.5rem;">Manage Doctor Access (Network Nodes)</h3>
+
+                <div class="consent-card">
+                    <div class="doctor-meta">
+                        <img src="https://ui-avatars.com/api/?name=Dr+Thagarajan&background=10B981&color=fff" alt="Dr">
+                        <div>
+                            <h4 style="margin: 0; font-size: 1.05rem;">Dr. Thagarajan <span
+                                    style="font-size:0.8rem; color:var(--text-muted); font-weight:400;">(Cardiology)</span>
+                            </h4>
+                            <span class="tx-hash">Contract: 0x7a2...b4F9 | Active</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <span style="font-size:0.85rem; color:var(--success);" id="status-thag">Access Granted</span>
+                        <label class="switch">
+                            <input type="checkbox" checked
+                                onchange="toggleConsent(this, 'status-thag', 'Dr. Thagarajan')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="consent-card">
+                    <div class="doctor-meta">
+                        <img src="https://ui-avatars.com/api/?name=Dr+Basheer&background=F59E0B&color=fff" alt="Dr">
+                        <div>
+                            <h4 style="margin: 0; font-size: 1.05rem;">Dr. Basheer <span
+                                    style="font-size:0.8rem; color:var(--text-muted); font-weight:400;">(General)</span>
+                            </h4>
+                            <span class="tx-hash">Contract: 0x9c3...a1E4 | Active</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <span style="font-size:0.85rem; color:var(--success);" id="status-bash">Access Granted</span>
+                        <label class="switch">
+                            <input type="checkbox" checked onchange="toggleConsent(this, 'status-bash', 'Dr. Basheer')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="consent-card">
+                    <div class="doctor-meta">
+                        <img src="https://ui-avatars.com/api/?name=Dr+Vignesh&background=3B82F6&color=fff" alt="Dr">
+                        <div>
+                            <h4 style="margin: 0; font-size: 1.05rem;">Dr. Vignesh <span
+                                    style="font-size:0.8rem; color:var(--text-muted); font-weight:400;">(Neurology)</span>
+                            </h4>
+                            <span class="tx-hash">Contract: 0x2f1...d8B7 | Revoked</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <span style="font-size:0.85rem; color:var(--danger);" id="status-vig">Access Revoked</span>
+                        <label class="switch">
+                            <input type="checkbox" onchange="toggleConsent(this, 'status-vig', 'Dr. Vignesh')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidemenu Items -->
+            <div>
+                <div class="card" style="margin-bottom: 2rem;">
+                    <h3 style="margin-bottom: 1rem;">Your Web3 Identity</h3>
+                    <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.3rem;">Current Wallet
+                            Address:</p>
+                        <p style="font-family: monospace; font-size: 0.9rem; word-break: break-all; color: #A78BFA;">
+                            0xAb5801a7D398351b8bE11C439e05C5B3259aeC9B</p>
+                    </div>
+                    <button class="btn btn-outline full-width">Disconnect Wallet</button>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-bottom: 1rem;">Global AI Opt-in</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                        Consent to anonymize your data for training global medical AI. You earn <span
+                            style="color:#F59E0B">HealthTokens (HLT)</span> for contributing.
+                    </p>
+                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.9rem;">
+                        <input type="checkbox" checked>
+                        Enroll in AI Training
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top: 2rem;">
+            <h3>Immutable Access Logs</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">A permanent ledger of who
+                viewed your data.</p>
+            <table class="log-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Actor</th>
+                        <th>Action</th>
+                        <th>Transaction Hash</th>
+                    </tr>
+                </thead>
+                <tbody id="log-body">
+                    <tr>
+                        <td>Today, 10:45 AM</td>
+                        <td>Dr. Thagarajan</td>
+                        <td><span style="color:var(--success);">Read</span>: Core Vitals & Past Scripts</td>
+                        <td style="font-family: monospace;">0x71...f9a</td>
+                    </tr>
+                    <tr>
+                        <td>Yesterday, 2:15 PM</td>
+                        <td>Dr. Basheer</td>
+                        <td><span style="color:var(--primary);">Write</span>: Updated Prescription (Metformin)</td>
+                        <td style="font-family: monospace;">0xcc...8b2</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </main>
+
+    <!-- Signing Overlay -->
+    <div id="signing-overlay"
+        style="display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; flex-direction:column; justify-content:center; align-items:center;">
+        <div
+            style="background: var(--surface); padding: 2rem; border-radius: 12px; text-align: center; border: 1px solid var(--surface-light); width: 350px;">
+            <div class="loader"
+                style="width: 40px; height: 40px; border: 4px solid var(--surface-light); border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 1.5rem;">
+            </div>
+            <h3 style="margin-bottom: 0.5rem;" id="signing-title">Signing Transaction...</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted);"><span id="signing-actor"></span> permission update
+            </p>
+        </div>
+    </div>
+    <style>
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+
+    <script src="js/dashboard.js"></script>
+    <script>
+        function toggleConsent(checkbox, statusId, docName) {
+            const statusLabel = document.getElementById(statusId);
+            const overlay = document.getElementById('signing-overlay');
+            const title = document.getElementById('signing-title');
+            const actor = document.getElementById('signing-actor');
+
+            // Set up overlay
+            const isGranting = checkbox.checked;
+            actor.innerText = docName;
+            title.innerText = "Awaiting Web3 Signature";
+            overlay.style.display = 'flex';
+
+            // Simulate wallet signing delay
+            setTimeout(() => {
+                title.innerText = "Broadcasting to Ethereum Network...";
+
+                // Simulate network broadcast
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+
+                    // Update UI
+                    if (isGranting) {
+                        statusLabel.innerText = "Access Granted";
+                        statusLabel.style.color = "var(--success)";
+                        logAction(docName, "Granted Consent");
+                    } else {
+                        statusLabel.innerText = "Access Revoked";
+                        statusLabel.style.color = "var(--danger)";
+                        logAction(docName, "Revoked Consent");
+                    }
+                }, 1500);
+
+            }, 1000);
+        }
+
+        function logAction(actor, actionString) {
+            const tbody = document.getElementById('log-body');
+            const tr = document.createElement('tr');
+
+            // Generate mock hash
+            const hash = '0x' + Math.random().toString(16).substr(2, 6) + '...' + Math.random().toString(16).substr(2, 3);
+
+            tr.innerHTML = `
+                <td>Just Now</td>
+                <td>${actor}</td>
+                <td><span style="color:var(--text-main);">${actionString}</span> via Smart Contract</td>
+                <td style="font-family: monospace;">${hash}</td>
+            `;
+
+            tbody.prepend(tr);
+        }
+    </script>
+</body>
+
+</html>

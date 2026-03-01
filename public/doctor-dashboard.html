@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Doctor Portal</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        /* Joining/Calling Overlay */
+        .call-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 15, 32, 0.96);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            flex-direction: column;
+        }
+
+        .call-modal-overlay.active {
+            display: flex;
+        }
+
+        .call-box {
+            background: var(--surface);
+            border: 1px solid var(--surface-light);
+            border-radius: 20px;
+            padding: 2.5rem 3rem;
+            text-align: center;
+            max-width: 380px;
+            width: 90%;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+        }
+
+        .call-avatar-ring {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin: 0 auto 1.5rem;
+        }
+
+        .call-avatar-ring img {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 4px solid #10B981;
+            position: relative;
+            z-index: 2;
+            object-fit: cover;
+        }
+
+        .call-ripple {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 2px solid #10B981;
+            animation: call-ripple-anim 2s linear infinite;
+            z-index: 1;
+        }
+
+        .call-ripple:nth-child(2) {
+            animation-delay: 0.65s;
+        }
+
+        .call-ripple:nth-child(3) {
+            animation-delay: 1.3s;
+        }
+
+        @keyframes call-ripple-anim {
+            0% {
+                width: 130px;
+                height: 130px;
+                opacity: 1;
+            }
+
+            100% {
+                width: 340px;
+                height: 340px;
+                opacity: 0;
+            }
+        }
+
+        .call-status-text {
+            font-size: 0.9rem;
+            color: #10B981;
+            letter-spacing: 0.05em;
+            animation: pulse-text 1.5s ease-in-out infinite;
+            margin-bottom: 2rem;
+        }
+
+        @keyframes pulse-text {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .call-action-btns {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+        }
+
+        .call-btn {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: none;
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+
+        .call-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .call-btn.hangup {
+            background: #EF4444;
+            box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4);
+        }
+
+        .call-btn.video {
+            background: #4F46E5;
+            box-shadow: 0 8px 25px rgba(79, 70, 229, 0.4);
+        }
+
+        .call-btn.mic {
+            background: var(--surface-light);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            font-weight: 600;
+            z-index: 99999;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            pointer-events: none;
+            color: white;
+            font-size: 0.95rem;
+            background: #10B981;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="icon">⚕️</span> Doctor Portal
+        </div>
+        <nav class="sidebar-nav">
+            <a href="doctor-dashboard.html" class="nav-item active">
+                <span class="nav-icon">📊</span> Overview
+            </a>
+            <a href="doctor-query.html" class="nav-item">
+                <span class="nav-icon">💬</span> Pending Queries
+            </a>
+            <a href="doctor-schedule.html" class="nav-item">
+                <span class="nav-icon">📅</span> Calendar & Slots
+            </a>
+            <a href="doctor-profile.html" class="nav-item">
+                <span class="nav-icon">⚙️</span> Settings & Profile
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline full-width" onclick="location.href='index.html'">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-search">
+                <input type="text" placeholder="Search patient ID or name..." class="search-input" id="search-input"
+                    oninput="handleSearch(this.value)">
+            </div>
+            <div class="header-profile">
+                <div class="status-indicator" style="margin:0; padding: 0.4rem 1rem; cursor:pointer;"
+                    onclick="toggleAvailability(this)">🟢 Accepting Patients</div>
+                <div class="notification-bell" onclick="showNotifications()" style="cursor:pointer;">🔔<span
+                        class="badge">5</span></div>
+                <div class="profile-info" onclick="location.href='doctor-profile.html'" style="cursor:pointer;">
+                    <img src="https://ui-avatars.com/api/?name=Dr+Thagarajan&background=10B981&color=fff"
+                        alt="Dr Thagarajan" class="avatar">
+                    <span class="user-name">Dr. Thagarajan</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Widgets -->
+        <div class="dashboard-grid">
+            <!-- Slot Utilization -->
+            <div class="card" onclick="location.href='doctor-schedule.html'"
+                style="cursor:pointer; transition:transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'"
+                onmouseout="this.style.transform='translateY(0)'">
+                <h3>Today's Load Status</h3>
+                <div class="vitals-grid">
+                    <div class="vital-item">
+                        <span class="vital-label">Appointments</span>
+                        <span class="vital-value">12 / 16 Slots</span>
+                    </div>
+                    <div class="vital-item">
+                        <span class="vital-label">Pending Queries</span>
+                        <span class="vital-value text-warning">8</span>
+                    </div>
+                </div>
+                <div class="mt-2 text-muted" style="font-size:0.85rem; padding-top: 1rem;">Next open slot: 3:30 PM</div>
+            </div>
+
+            <!-- Live Queue Order -->
+            <div class="card col-span-2">
+                <div class="card-header-flex">
+                    <h3>Live Queue Order</h3>
+                    <button class="btn-text" onclick="manageQueue()">Manage Queue</button>
+                </div>
+                <div class="query-list">
+                    <div class="query-item">
+                        <div class="query-status indicator-responded"
+                            style="background:var(--primary); color:white; border:none;">Current Session</div>
+                        <div class="query-content">
+                            <h4>Michael Johnson (Telehealth)</h4>
+                            <p>Follow-up • Started 5 mins ago</p>
+                        </div>
+                        <button class="btn btn-primary btn-sm"
+                            onclick="openJoinCall('Michael Johnson', 'Cardiologist')">Join Call</button>
+                    </div>
+                    <div class="query-item">
+                        <div class="query-status indicator-pending">#2 Next</div>
+                        <div class="query-content">
+                            <h4>Amanda Lee (Offline)</h4>
+                            <p>Consultation • Waiting Room A</p>
+                        </div>
+                        <button class="btn btn-outline btn-sm" onclick="viewPatientChart('Amanda Lee')">View
+                            Chart</button>
+                    </div>
+                    <div class="query-item">
+                        <div class="query-status"
+                            style="background:rgba(255,255,255,0.08); border:1px solid var(--surface-light); color:var(--text-muted); border-radius:6px; padding:0.2rem 0.6rem; font-size:0.78rem; white-space:nowrap;">
+                            #3 Queued</div>
+                        <div class="query-content">
+                            <h4>Sarah Connor (Offline)</h4>
+                            <p>New Patient • Lobby</p>
+                        </div>
+                        <button class="btn btn-outline btn-sm" onclick="viewPatientChart('Sarah Connor')">View
+                            Chart</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI-Flagged High Priority Cases -->
+            <div class="card col-span-3">
+                <div class="card-header-flex">
+                    <h3>AI-Flagged Priority Queries</h3>
+                    <span class="ai-badge" style="background: var(--danger);">🔴 Urgent Attention Needed</span>
+                </div>
+                <div class="query-list" style="margin-top: 1rem;">
+                    <div class="query-item" style="border-color: rgba(239, 68, 68, 0.3);">
+                        <div class="query-status indicator-high">Sev: 9.8/10</div>
+                        <div class="query-content">
+                            <h4>John Doe: Severe Chest Pain</h4>
+                            <p>AI Triage indicates potential cardiac event. Recommended immediate action.</p>
+                        </div>
+                        <div style="display:flex; gap:0.5rem">
+                            <button class="btn btn-outline btn-sm" onclick="openJoinCall('John Doe', 'Patient')">Call
+                                Patient</button>
+                            <button class="btn btn-primary btn-sm" style="background: var(--danger); box-shadow: none;"
+                                onclick="location.href='doctor-query.html'">Respond Now</button>
+                        </div>
+                    </div>
+                    <div class="query-item">
+                        <div class="query-status indicator-pending">Sev: 7.2/10</div>
+                        <div class="query-content">
+                            <h4>Robert Chen: High Fever 103°F</h4>
+                            <p>Persistent over 3 days, immune-compromised profile.</p>
+                        </div>
+                        <div style="display:flex; gap:0.5rem;">
+                            <button class="btn btn-outline btn-sm" onclick="location.href='doctor-query.html'">Review
+                                File</button>
+                            <button class="btn btn-outline btn-sm" onclick="openJoinCall('Robert Chen', 'Patient')">📞
+                                Call</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast-notif"></div>
+
+    <!-- Join Call Overlay -->
+    <div class="call-modal-overlay" id="join-call-overlay">
+        <div class="call-box">
+            <div class="call-avatar-ring">
+                <div class="call-ripple"></div>
+                <div class="call-ripple"></div>
+                <div class="call-ripple"></div>
+                <img id="call-avatar-img" src="https://ui-avatars.com/api/?name=Patient&background=10B981&color=fff"
+                    alt="Patient">
+            </div>
+            <h2 id="call-name-display" style="font-size:1.5rem; margin-bottom:0.4rem;">Calling...</h2>
+            <p class="call-status-text" id="call-status-text">● Connecting secure channel...</p>
+            <div class="call-action-btns">
+                <button class="call-btn mic" onclick="toggleMute(this)" title="Mute">🎙️</button>
+                <button class="call-btn hangup" onclick="hangUpCall()" title="End Call">📵</button>
+                <button class="call-btn video" onclick="switchToVideo()" title="Video Call">📹</button>
+            </div>
+            <p style="margin-top:1.5rem; font-size:0.8rem; color:var(--text-muted);">Tap 📹 to escalate to video • 📵 to
+                end</p>
+        </div>
+    </div>
+
+    <!-- Manage Queue Modal -->
+    <div style="position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(15,23,42,0.85);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:9998;"
+        id="queue-modal" onclick="this.style.display='none'">
+        <div style="background:var(--surface);border:1px solid var(--surface-light);border-radius:16px;padding:2rem;width:400px;max-width:92vw;"
+            onclick="event.stopPropagation()">
+            <h3 style="margin-bottom:1.5rem;">📋 Manage Queue</h3>
+            <div style="display:flex;flex-direction:column;gap:0.75rem;margin-bottom:1.5rem;">
+                <div
+                    style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;background:var(--background);border-radius:8px;">
+                    <div><strong>#1</strong> Michael Johnson</div>
+                    <div style="display:flex;gap:0.5rem;">
+                        <button class="btn btn-outline btn-sm" onclick="showToast('⬆️ Moved up')">↑</button>
+                        <button class="btn btn-outline btn-sm" onclick="showToast('⬇️ Moved down')">↓</button>
+                    </div>
+                </div>
+                <div
+                    style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;background:var(--background);border-radius:8px;">
+                    <div><strong>#2</strong> Amanda Lee</div>
+                    <div style="display:flex;gap:0.5rem;">
+                        <button class="btn btn-outline btn-sm" onclick="showToast('⬆️ Moved up')">↑</button>
+                        <button class="btn btn-outline btn-sm" onclick="showToast('⬇️ Moved down')">↓</button>
+                    </div>
+                </div>
+                <div
+                    style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 1rem;background:var(--background);border-radius:8px;">
+                    <div><strong>#3</strong> Sarah Connor</div>
+                    <div style="display:flex;gap:0.5rem;">
+                        <button class="btn btn-outline btn-sm" onclick="showToast('⬆️ Moved up')">↑</button>
+                        <button class="btn btn-outline btn-sm" onclick="showToast('⬇️ Moved down')">↓</button>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex;gap:0.5rem;justify-content:flex-end;">
+                <button class="btn btn-outline"
+                    onclick="document.getElementById('queue-modal').style.display='none'">Close</button>
+                <button class="btn btn-primary"
+                    onclick="document.getElementById('queue-modal').style.display='none'; showToast('✅ Queue updated!')">Save
+                    Order</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/dashboard.js"></script>
+    <script>
+        let callPersonName = '';
+        let isMuted = false;
+        let callTimer = null;
+
+        function showToast(msg, color = '#10B981') {
+            const t = document.getElementById('toast-notif');
+            t.textContent = msg;
+            t.style.background = color;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function openJoinCall(personName, role) {
+            callPersonName = personName;
+            document.getElementById('call-name-display').textContent = `${role === 'Patient' ? '📞 Calling' : '🔗 Joining call with'} ${personName}...`;
+            document.getElementById('call-avatar-img').src = `https://ui-avatars.com/api/?name=${encodeURIComponent(personName)}&background=10B981&color=fff`;
+            document.getElementById('call-status-text').textContent = '● Connecting secure channel...';
+            document.getElementById('join-call-overlay').classList.add('active');
+
+            // Simulate connecting
+            let secs = 0;
+            const statusTexts = ['● Connecting secure channel...', '● Authenticating...', '● Establishing WebRTC...', '● Connected ✓'];
+            callTimer = setInterval(() => {
+                secs++;
+                if (secs < statusTexts.length) {
+                    document.getElementById('call-status-text').textContent = statusTexts[secs];
+                } else {
+                    clearInterval(callTimer);
+                    document.getElementById('call-status-text').textContent = '● Live — ' + personName + ' is connected';
+                }
+            }, 1200);
+        }
+
+        function hangUpCall() {
+            if (callTimer) clearInterval(callTimer);
+            document.getElementById('join-call-overlay').classList.remove('active');
+            showToast(`📵 Call with ${callPersonName} ended`);
+        }
+
+        function switchToVideo() {
+            if (callTimer) clearInterval(callTimer);
+            document.getElementById('join-call-overlay').classList.remove('active');
+            window.location.href = `video-call.html?dr=${encodeURIComponent(callPersonName)}`;
+        }
+
+        function toggleMute(btn) {
+            isMuted = !isMuted;
+            btn.textContent = isMuted ? '🔇' : '🎙️';
+            showToast(isMuted ? '🔇 Microphone muted' : '🎙️ Microphone unmuted');
+        }
+
+        function handleSearch(val) {
+            const v = val.toLowerCase();
+            document.querySelectorAll('.query-item').forEach(item => {
+                item.style.display = item.textContent.toLowerCase().includes(v) ? 'flex' : 'none';
+            });
+        }
+
+        function toggleAvailability(el) {
+            const isAccepting = el.textContent.includes('Accepting');
+            el.textContent = isAccepting ? '🔴 Not Accepting' : '🟢 Accepting Patients';
+            el.style.color = isAccepting ? '#f44336' : '';
+            showToast(isAccepting ? '🔴 Status: Not accepting patients' : '🟢 Status: Accepting patients');
+        }
+
+        function showNotifications() {
+            showToast('🔔 5 new notifications: 3 queries, 2 appointments', '#4F46E5');
+        }
+
+        function manageQueue() {
+            document.getElementById('queue-modal').style.display = 'flex';
+        }
+
+        function viewPatientChart(name) {
+            showToast(`📋 Opening ${name}'s chart...`, '#4F46E5');
+            setTimeout(() => { location.href = 'medical-history.html'; }, 700);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const socket = io();
+            const badge = document.querySelector('.notification-bell .badge');
+            let notifCount = parseInt(badge.innerText) || 5;
+            const priorityList = document.querySelector('.col-span-3 .query-list');
+
+            socket.on('new_query', (query) => {
+                notifCount++;
+                badge.innerText = notifCount;
+                badge.style.transform = 'scale(1.5)';
+                setTimeout(() => badge.style.transform = 'scale(1)', 500);
+
+                if (query.priorityLevel === 'High' || query.priorityLevel === 'Critical') {
+                    const name = query.patientId ? query.patientId.name : 'Unknown Patient';
+                    const div = document.createElement('div');
+                    div.className = 'query-item';
+                    div.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+                    div.style.transition = 'all 0.5s';
+                    div.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+                    div.innerHTML = `
+                        <div class="query-status indicator-high">Sev: ${query.predictedSeverity}/10</div>
+                        <div class="query-content">
+                            <h4>${name}: ${query.symptomsDescription.substring(0, 30)}...</h4>
+                            <p>AI Triage: ${query.aiSummary.substring(0, 60)}...</p>
+                        </div>
+                        <div style="display:flex; gap:0.5rem">
+                            <button class="btn btn-primary btn-sm" style="background: var(--danger); box-shadow: none;"
+                                onclick="location.href='doctor-query.html'">Respond Now</button>
+                        </div>
+                    `;
+                    priorityList.prepend(div);
+                    setTimeout(() => { div.style.backgroundColor = 'var(--surface)'; }, 2000);
+                }
+            });
+
+            socket.on('new_appointment', (appt) => {
+                notifCount++;
+                badge.innerText = notifCount;
+                badge.style.transform = 'scale(1.5)';
+                badge.style.backgroundColor = 'var(--primary)';
+                setTimeout(() => {
+                    badge.style.transform = 'scale(1)';
+                    badge.style.backgroundColor = 'var(--danger)';
+                }, 1500);
+            });
+        });
+    </script>
+</body>
+
+</html>

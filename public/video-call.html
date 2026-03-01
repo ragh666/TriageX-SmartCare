@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telehealth Consultation - TriageX</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            background-color: #0f172a;
+            /* Dark background for video focus */
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .video-header {
+            padding: 1rem 2rem;
+            background: rgba(15, 23, 42, 0.8);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+        }
+
+        .timer {
+            font-family: monospace;
+            font-size: 1.2rem;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+        }
+
+        .video-container {
+            flex: 1;
+            position: relative;
+            background: #000;
+        }
+
+        /* Remote Video (Doctor) */
+        .remote-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            /* Don't stretch the face */
+            position: absolute;
+            top: 0;
+            left: 0;
+            background-color: #1a1a2e;
+            /* Fallback if image doesn't load instantly */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .remote-video img {
+            height: 80%;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Local Video (Patient - Picture in Picture) */
+        .local-video {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            width: 200px;
+            height: 300px;
+            background-color: #333;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            z-index: 20;
+        }
+
+        .local-video video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            /* Mirror effect */
+        }
+
+        .controls-overlay {
+            position: absolute;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 1.5rem;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 1rem 2rem;
+            border-radius: 40px;
+            backdrop-filter: blur(10px);
+            z-index: 30;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .control-btn.active {
+            background: var(--primary);
+        }
+
+        .control-btn.danger {
+            background: var(--danger);
+        }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .control-btn.danger:hover {
+            background: #dc2626;
+        }
+
+        .doc-label {
+            position: absolute;
+            bottom: 2rem;
+            left: 2rem;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .recording-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--danger);
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse-recording 1.5s infinite alternate;
+        }
+
+        @keyframes pulse-recording {
+            from {
+                opacity: 1;
+            }
+
+            to {
+                opacity: 0.4;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="video-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="icon" style="font-size: 1.5rem;">⚕️</span>
+            <span style="font-weight: 600;">TriageX Telehealth</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span style="display:flex; align-items:center; gap:5px; font-size:0.85rem; color:var(--text-muted);"><span
+                    class="recording-dot"></span> Encrypted</span>
+            <div class="timer" id="call-timer">00:00</div>
+        </div>
+    </div>
+
+    <div class="video-container">
+        <!-- Mock Doctor Video Feed (Using a high quality generated face) -->
+        <div class="remote-video">
+            <img src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&q=80&w=800"
+                alt="Doctor Feed">
+        </div>
+
+        <div class="doc-label">
+            <span id="doc-name">Dr. Thagarajan</span>
+            <span style="background:var(--success); padding:2px 6px; border-radius:4px; font-size:0.7rem;">HD</span>
+        </div>
+
+        <!-- Local Webcam Feed -->
+        <div class="local-video">
+            <video id="local-webcam" autoplay muted playsinline></video>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-overlay">
+            <button class="control-btn" id="btn-mic" onclick="toggleBtn(this, '🎤', '🔇')"
+                title="Mute Microphone">🎤</button>
+            <button class="control-btn" id="btn-cam" onclick="toggleBtn(this, '📹', '🚫')"
+                title="Stop Video">📹</button>
+            <button class="control-btn" title="Share Screen">🖥️</button>
+            <button class="control-btn" title="Open Chat">💬</button>
+            <button class="control-btn danger" onclick="endCall()" title="End Call">📞</button>
+        </div>
+    </div>
+
+    <script>
+        // Parse Doctor Name from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const docName = urlParams.get('dr') || 'Dr. Thagarajan';
+        document.getElementById('doc-name').innerText = docName;
+
+        // Timer Logic
+        let seconds = 0;
+        const timerEl = document.getElementById('call-timer');
+        setInterval(() => {
+            seconds++;
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            timerEl.innerText = `${m}:${s}`;
+        }, 1000);
+
+        // Webcam Setup
+        async function startWebcam() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                document.getElementById('local-webcam').srcObject = stream;
+            } catch (err) {
+                console.warn("Could not access webcam for PIP display:", err);
+                // Fallback implemented visually by the empty dark box
+            }
+        }
+        startWebcam();
+
+        // Control buttons
+        function toggleBtn(btn, stateA, stateB) {
+            if (btn.innerText === stateA) {
+                btn.innerText = stateB;
+                btn.style.background = 'rgba(239, 68, 68, 0.4)'; // Light red
+            } else {
+                btn.innerText = stateA;
+                btn.style.background = 'rgba(255, 255, 255, 0.1)';
+            }
+        }
+
+        // End Call
+        function endCall() {
+            // Stop tracks
+            const video = document.getElementById('local-webcam');
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+            }
+            // Navigate back
+            window.history.back();
+        }
+    </script>
+</body>
+
+</html>

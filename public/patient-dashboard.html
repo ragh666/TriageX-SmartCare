@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Patient Dashboard</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+</head>
+
+<body class="dashboard-body">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="icon">⚕️</span> TriageX
+        </div>
+        <nav class="sidebar-nav">
+            <a href="patient-dashboard.html" class="nav-item active">
+                <span class="nav-icon">📊</span> Dashboard
+            </a>
+            <a href="book-appointment.html" class="nav-item">
+                <span class="nav-icon">📅</span> Appointments
+            </a>
+            <a href="ai-triage.html" class="nav-item">
+                <span class="nav-icon">💬</span> Triage & Queries
+            </a>
+            <a href="medical-history.html" class="nav-item">
+                <span class="nav-icon">📄</span> Medical History
+            </a>
+            <a href="consent.html" class="nav-item">
+                <span class="nav-icon">🔗</span> Wallet & Consent
+            </a>
+            <a href="patient-profile.html" class="nav-item">
+                <span class="nav-icon">👤</span> Profile
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline full-width" onclick="location.href='index.html'">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-search">
+                <input type="text" placeholder="Search doctors, symptoms..." class="search-input">
+            </div>
+            <div class="header-profile">
+                <div class="notification-bell" onclick="showNotifToast()" style="cursor:pointer;">🔔<span
+                        class="badge">2</span></div>
+                <div class="profile-info" onclick="location.href='patient-profile.html'" style="cursor:pointer;">
+                    <img src="https://ui-avatars.com/api/?name=User&background=4F46E5&color=fff" alt="Profile"
+                        class="avatar" id="header-avatar">
+                    <span class="user-name" id="header-name">Loading...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Widgets -->
+        <div class="dashboard-grid">
+            <!-- Welcome Card -->
+            <div class="card col-span-2 welcome-card">
+                <div class="welcome-text">
+                    <h2 id="welcome-greeting">Hello! 👋</h2>
+                    <p>Your health is our priority. You have <span id="appt-count">0</span> upcoming appointment(s)
+                        today.</p>
+                </div>
+                <div class="welcome-actions">
+                    <button class="btn btn-primary" onclick="location.href='book-appointment.html'">Book New
+                        Appointment</button>
+                    <button class="btn btn-secondary" onclick="location.href='ai-triage.html'">Ask AI Triage</button>
+                </div>
+            </div>
+
+            <!-- Health Snapshot -->
+            <div class="card status-card col-span-2">
+                <div class="card-header-flex">
+                    <h3>Medical Details</h3>
+                    <button class="btn btn-outline btn-sm" onclick="location.href='patient-profile.html'">Edit
+                        Details</button>
+                </div>
+                <div class="vitals-grid"
+                    style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-top: 1rem;">
+                    <div class="vital-item"
+                        style="padding: 1rem; background: var(--background); border-radius: var(--radius-md);">
+                        <span class="vital-label"
+                            style="display: block; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem;">Blood
+                            Group</span>
+                        <span class="vital-value" id="val-bloodGroup"
+                            style="font-size: 1.25rem; font-weight: 600;">--</span>
+                    </div>
+                    <div class="vital-item"
+                        style="padding: 1rem; background: var(--background); border-radius: var(--radius-md);">
+                        <span class="vital-label"
+                            style="display: block; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem;">BP</span>
+                        <span class="vital-value text-warning" id="val-bp"
+                            style="font-size: 1.25rem; font-weight: 600;">--</span>
+                    </div>
+                    <div class="vital-item"
+                        style="padding: 1rem; background: var(--background); border-radius: var(--radius-md);">
+                        <span class="vital-label"
+                            style="display: block; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem;">Height/Weight</span>
+                        <span class="vital-value" id="val-hw" style="font-size: 1.25rem; font-weight: 600;">--</span>
+                    </div>
+                    <div class="vital-item"
+                        style="padding: 1rem; background: var(--background); border-radius: var(--radius-md);">
+                        <span class="vital-label"
+                            style="display: block; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem;">Sugar
+                            Level</span>
+                        <span class="vital-value" id="val-sugar" style="font-size: 1.25rem; font-weight: 600;">--</span>
+                    </div>
+
+                    <div class="vital-item"
+                        style="grid-column: 1 / -1; padding: 1rem; background: var(--background); border-radius: var(--radius-md);">
+                        <span class="vital-label"
+                            style="display: block; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem;">Allergies</span>
+                        <span class="vital-value" id="val-allergies" style="font-size: 1rem;">None reported</span>
+                    </div>
+                    <div class="vital-item"
+                        style="grid-column: 1 / -1; padding: 1rem; background: var(--background); border-radius: var(--radius-md);">
+                        <span class="vital-label"
+                            style="display: block; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem;">Chronic
+                            Conditions & Genetics</span>
+                        <span class="vital-value" id="val-chronic" style="font-size: 1rem;">None reported</span>
+                    </div>
+                    <div class="vital-item"
+                        style="grid-column: 1 / -1; padding: 1rem; background: var(--background); border-radius: var(--radius-md);">
+                        <span class="vital-label"
+                            style="display: block; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem;">Current
+                            Medications</span>
+                        <span class="vital-value" id="val-meds" style="font-size: 1rem;">None</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Queries -->
+            <div class="card col-span-2">
+                <div class="card-header-flex">
+                    <h3>Active Queries</h3>
+                    <button class="btn-text" onclick="location.href='ai-triage.html'">View All</button>
+                </div>
+                <div class="query-list">
+                    <div class="query-item">
+                        <div class="query-status indicator-high">🔴 High Priority</div>
+                        <div class="query-content">
+                            <h4>Severe Chest Pain</h4>
+                            <p>Submitted 10 mins ago via Voice • AI Triage completed</p>
+                        </div>
+                        <button class="btn btn-outline btn-sm" onclick="location.href='ai-triage.html'">View
+                            Chat</button>
+                    </div>
+                    <div class="query-item">
+                        <div class="query-status indicator-pending">🟡 Pending</div>
+                        <div class="query-content">
+                            <h4>Refill Request: Metformin</h4>
+                            <p>Submitted 2 hours ago • Awaiting Dr. Smith</p>
+                        </div>
+                        <button class="btn btn-outline btn-sm" onclick="location.href='ai-triage.html'">View
+                            Status</button>
+                    </div>
+                    <div class="query-item">
+                        <div class="query-status indicator-responded">🟢 Responded</div>
+                        <div class="query-content">
+                            <h4>Mild Fever over 2 days</h4>
+                            <p>Dr. Adams responded with medication suggestions.</p>
+                        </div>
+                        <button class="btn btn-outline btn-sm" onclick="location.href='ai-triage.html'">Read
+                            Reply</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Appointments -->
+            <div class="card">
+                <h3>Upcoming Appointments</h3>
+                <div class="appointment-card">
+                    <div class="appt-header">
+                        <span class="appt-type telehealth">Telehealth</span>
+                        <span class="appt-time">Today, 2:30 PM</span>
+                    </div>
+                    <div class="appt-doctor">
+                        <img src="https://ui-avatars.com/api/?name=Dr+Thagarajan&background=10B981&color=fff"
+                            alt="Dr Thagarajan" class="avatar-sm">
+                        <div>
+                            <h4>Dr. Thagarajan</h4>
+                            <p>Cardiologist</p>
+                        </div>
+                    </div>
+                    <div class="live-queue">
+                        <div class="queue-info">
+                            <span>Your position:</span>
+                            <strong>#3</strong>
+                        </div>
+                        <div class="queue-info">
+                            <span>Est. Wait:</span>
+                            <strong>~15 mins</strong>
+                        </div>
+                    </div>
+                    <div class="appt-actions">
+                        <button class="btn btn-primary full-width"
+                            onclick="window.location.href='ringing.html?dr=Dr.+Thagarajan'">📞 Join Call</button>
+                        <button class="btn btn-outline full-width mt-2"
+                            onclick="window.location.href='book-appointment.html'">🔁 Reschedule</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Book Again Contextual AI -->
+            <div class="card col-span-3">
+                <div class="card-header-flex">
+                    <h3>Smart "Book Again"</h3>
+                    <span class="ai-badge">✨ AI Suggested</span>
+                </div>
+                <div class="book-again-grid">
+                    <div class="doctor-min-card">
+                        <img src="https://ui-avatars.com/api/?name=Dr+Basheer&background=F59E0B&color=fff"
+                            alt="Dr Basheer" class="avatar">
+                        <div class="doc-info">
+                            <h4>Dr. Basheer</h4>
+                            <p>General Physician • Last visited: 2 months ago</p>
+                        </div>
+                        <button class="btn btn-primary btn-sm"
+                            onclick="location.href='book-appointment.html'">Book</button>
+                    </div>
+                    <div class="doctor-min-card">
+                        <img src="https://ui-avatars.com/api/?name=Dr+Thagarajan&background=10B981&color=fff"
+                            alt="Dr Thagarajan" class="avatar">
+                        <div class="doc-info">
+                            <h4>Dr. Thagarajan</h4>
+                            <p>Cardiologist • Last visited: 1 week ago</p>
+                        </div>
+                        <button class="btn btn-primary btn-sm"
+                            onclick="location.href='book-appointment.html'">Book</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Gamification Overlays -->
+    <div id="gamification-overlay"
+        style="display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; flex-direction:column; justify-content:center; align-items:center; opacity:0; transition: opacity 0.5s;">
+        <div style="background: var(--surface); padding: 3rem; border-radius: 20px; text-align: center; border: 2px solid var(--primary); transform: scale(0.8); transition: transform 0.5s;"
+            id="gamification-card">
+            <h1 style="font-size: 3rem; margin-bottom: 1rem;">🎉</h1>
+            <h2 style="font-size: 2rem; margin-bottom: 1rem; color: var(--primary);">Amazing!</h2>
+            <p style="font-size: 1.2rem; color: var(--text-main);">Amazing that the doctor responded you.</p>
+            <button class="btn btn-primary mt-4" onclick="closeGamification()">View Response</button>
+        </div>
+    </div>
+
+    <!-- Confetti Script -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script>
+        function showNotifToast() {
+            const toast = document.createElement('div');
+            toast.textContent = '🔔 2 new notifications: Doctor responded to your query!';
+            toast.style.cssText = 'position:fixed;bottom:2rem;right:2rem;background:#4F46E5;color:white;padding:1rem 1.5rem;border-radius:10px;font-family:Outfit,sans-serif;font-weight:600;z-index:99999;box-shadow:0 10px 30px rgba(0,0,0,0.3);';
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Gamification Close logic
+        function closeGamification() {
+            const overlay = document.getElementById('gamification-overlay');
+            overlay.style.opacity = '0';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                location.href = 'ai-triage.html';
+            }, 500);
+        }
+        // Simple client-side search functionality for the dashboard
+        document.querySelector('.search-input').addEventListener('input', function (e) {
+            const searchTerm = e.target.value.toLowerCase();
+
+            // Filter elements
+            document.querySelectorAll('.query-item').forEach(item => {
+                const text = item.innerText.toLowerCase();
+                item.style.display = text.includes(searchTerm) ? 'flex' : 'none';
+            });
+
+            document.querySelectorAll('.appointment-card').forEach(item => {
+                const text = item.innerText.toLowerCase();
+                item.style.display = text.includes(searchTerm) ? 'block' : 'none';
+            });
+
+            document.querySelectorAll('.doctor-min-card').forEach(item => {
+                const text = item.innerText.toLowerCase();
+                item.style.display = text.includes(searchTerm) ? 'flex' : 'none';
+            });
+        });
+    </script>
+</body>
+
+</html>

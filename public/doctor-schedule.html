@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Doctor Schedule & Slots</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="/socket.io/socket.io.js"></script>
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <style>
+        /* VIT Hackathon Calendar Style */
+        .vit-calendar-wrapper {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
+            font-family: 'Outfit', sans-serif;
+            margin-bottom: 2rem;
+            width: 100%;
+            overflow: visible;
+        }
+
+        .vit-calendar-top {
+            text-align: center;
+            padding: 1.25rem;
+            color: #1e293b;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .vit-calendar-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+            padding: 1rem 2rem;
+        }
+
+        .vit-calendar-controls button {
+            background: none;
+            border: none;
+            font-size: 1.4rem;
+            color: #64748b;
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .vit-calendar-controls button:hover {
+            color: var(--primary);
+            background: rgba(79, 70, 229, 0.1);
+        }
+
+        .vit-month-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #334155;
+            min-width: 160px;
+            text-align: center;
+        }
+
+        .vit-calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            border-top: 1px solid #e2e8f0;
+            border-left: 1px solid #e2e8f0;
+            background: #ffffff;
+            width: 100%;
+        }
+
+        .vit-cal-head {
+            background: #f1f5f9;
+            text-align: center;
+            padding: 0.75rem 0;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #64748b;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .vit-cal-cell {
+            min-height: 100px;
+            padding: 0.5rem;
+            background: #ffffff;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .vit-cal-cell:hover {
+            background: #f8fafc;
+        }
+
+        .vit-cal-cell.today {
+            background: rgba(79, 70, 229, 0.04);
+        }
+
+        .vit-date-num {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 0.25rem;
+        }
+
+        .vit-date-num.muted {
+            color: #cbd5e1;
+        }
+
+        .vit-date-num.today-num {
+            background: var(--primary, #4F46E5);
+            color: white;
+            border-radius: 50%;
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .vit-badge {
+            text-align: center;
+            padding: 0.3rem 0;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .vit-badge:hover {
+            transform: scale(1.03);
+            opacity: 0.9;
+        }
+
+        .vit-badge.available {
+            background: #4caf50;
+        }
+
+        .vit-badge.booked {
+            background: #f44336;
+        }
+
+        .vit-badge.reserved {
+            background: #ff9800;
+        }
+
+        .vit-calendar-legend {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 1.25rem;
+            font-size: 0.85rem;
+            color: #475569;
+            font-weight: 500;
+            background: #ffffff;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        .legend-dot.available {
+            background: #4caf50;
+        }
+
+        .legend-dot.booked {
+            background: #f44336;
+        }
+
+        .legend-dot.reserved {
+            background: #ff9800;
+        }
+
+        /* Modal Styling */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: var(--radius-md);
+            width: 420px;
+            border: 1px solid var(--surface-light);
+            max-width: 90vw;
+        }
+
+        /* Slot Detail Modal */
+        .slot-detail-modal .modal-card {
+            width: 380px;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: #10B981;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            z-index: 99999;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="icon">⚕️</span> Doctor Portal
+        </div>
+        <nav class="sidebar-nav">
+            <a href="doctor-dashboard.html" class="nav-item">
+                <span class="nav-icon">📊</span> Overview
+            </a>
+            <a href="doctor-query.html" class="nav-item">
+                <span class="nav-icon">💬</span> Pending Queries
+            </a>
+            <a href="doctor-schedule.html" class="nav-item active">
+                <span class="nav-icon">📅</span> Calendar & Slots
+            </a>
+            <a href="doctor-loadbalance.html" class="nav-item">
+                <span class="nav-icon">⚖️</span> Load Balancing
+            </a>
+            <a href="doctor-profile.html" class="nav-item">
+                <span class="nav-icon">⚙️</span> Settings & Profile
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline full-width" onclick="location.href='index.html'">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" style="padding: 2rem; overflow-y: auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem;">
+            <div>
+                <h2 style="font-size: 2rem;">Manage Schedule</h2>
+                <p class="text-muted" style="margin-top:0.25rem;">Click any day to view or edit appointments. Use the
+                    button to block slots.</p>
+            </div>
+            <div style="display:flex; gap:0.75rem;">
+                <button class="btn btn-outline" onclick="exportSchedule()"
+                    style="display:flex; align-items:center; gap:0.5rem;">
+                    📤 Export
+                </button>
+                <button class="btn btn-primary"
+                    onclick="document.getElementById('exception-modal').classList.add('active');"
+                    style="background:#EF4444; border:none; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);">
+                    ➕ Block Slot
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Row -->
+        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:1rem; margin-bottom:1.5rem;">
+            <div
+                style="background:var(--surface); border:1px solid var(--surface-light); border-radius:10px; padding:1rem; text-align:center;">
+                <div style="font-size:1.8rem; font-weight:700; color:var(--primary);" id="stat-total">12</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Today's Appointments</div>
+            </div>
+            <div
+                style="background:var(--surface); border:1px solid var(--surface-light); border-radius:10px; padding:1rem; text-align:center;">
+                <div style="font-size:1.8rem; font-weight:700; color:#4caf50;">8</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Available Slots</div>
+            </div>
+            <div
+                style="background:var(--surface); border:1px solid var(--surface-light); border-radius:10px; padding:1rem; text-align:center;">
+                <div style="font-size:1.8rem; font-weight:700; color:#f44336;">4</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Booked</div>
+            </div>
+            <div
+                style="background:var(--surface); border:1px solid var(--surface-light); border-radius:10px; padding:1rem; text-align:center;">
+                <div style="font-size:1.8rem; font-weight:700; color:#ff9800;">2</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Reserved</div>
+            </div>
+        </div>
+
+        <div class="vit-calendar-wrapper">
+            <div class="vit-calendar-top">Doctor Appointment Roster</div>
+            <div class="vit-calendar-controls">
+                <button type="button" id="prev-month" title="Previous Month">‹</button>
+                <span class="vit-month-title" id="month-display">March 2026</span>
+                <button type="button" id="next-month" title="Next Month">›</button>
+            </div>
+
+            <div class="vit-calendar-grid" id="calendar-grid">
+                <!-- JS populated -->
+            </div>
+
+            <div class="vit-calendar-legend">
+                <span><span class="legend-dot available"></span> Available</span>
+                <span><span class="legend-dot booked"></span> Booked</span>
+                <span><span class="legend-dot reserved"></span> Reserved</span>
+            </div>
+        </div>
+
+        <!-- Real-time Scheduling Feed -->
+        <div class="rt-panel">
+            <div class="rt-header">
+                <div>
+                    <h3 style="font-size:1rem; margin-bottom:0.2rem;"><span class="live-dot"></span> Real-Time
+                        Scheduling Feed</h3>
+                    <p style="font-size:0.8rem; color:var(--text-muted);">Live slot updates — calendar auto-refreshes on
+                        new bookings</p>
+                </div>
+                <button class="btn btn-outline btn-sm"
+                    onclick="document.getElementById('rt-log').innerHTML=''; addSeeds();">Clear Log</button>
+            </div>
+            <div id="rt-log"
+                style="display:flex; flex-direction:column; gap:0.5rem; max-height:200px; overflow-y:auto;"></div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast-notif"></div>
+
+    <!-- Success Feedback Overlay -->
+    <div class="modal-overlay" id="success-overlay" style="z-index:9999;">
+        <div class="modal-card" style="text-align:center; padding:3rem 2rem;">
+            <h1 style="font-size:4rem; margin-bottom:1rem;">🎉</h1>
+            <h2 style="color:var(--success); margin-bottom:0.5rem; font-size:1.8rem;">Exception Saved!</h2>
+            <p style="color:var(--text-muted);">The slot has been blocked successfully.</p>
+        </div>
+    </div>
+
+    <!-- Exception Modal -->
+    <div class="modal-overlay" id="exception-modal">
+        <div class="modal-card">
+            <h3 style="margin-bottom:1.5rem;">➕ Add Exception / Block Slot</h3>
+            <div class="form-group" style="margin-bottom:1rem;">
+                <label
+                    style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-size:0.9rem;">Date</label>
+                <input type="date" id="exc-date" class="form-control"
+                    style="width:100%; padding:0.5rem; background:var(--background); color:white; border:1px solid var(--surface-light);">
+            </div>
+            <div class="form-group" style="margin-bottom:1rem;">
+                <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-size:0.9rem;">Time
+                    Slot</label>
+                <select id="exc-time" class="form-control"
+                    style="width:100%; padding:0.5rem; background:var(--background); color:white; border:1px solid var(--surface-light);">
+                    <option>09:00 AM</option>
+                    <option>10:00 AM</option>
+                    <option>11:30 AM</option>
+                    <option>02:00 PM</option>
+                    <option>03:30 PM</option>
+                    <option>04:30 PM</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom:1.5rem;">
+                <label
+                    style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-size:0.9rem;">Reason</label>
+                <input type="text" id="exc-reason" placeholder="e.g. Surgery, Personal, Leave" class="form-control"
+                    style="width:100%; padding:0.5rem; background:var(--background); color:white; border:1px solid var(--surface-light);">
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+                <button class="btn btn-outline"
+                    onclick="document.getElementById('exception-modal').classList.remove('active');">Cancel</button>
+                <button class="btn btn-primary" onclick="addException()" id="btn-save-exc">Save Exception</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Day Detail Modal -->
+    <div class="modal-overlay slot-detail-modal" id="day-detail-modal">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                <h3 id="day-modal-title">Appointments</h3>
+                <button onclick="document.getElementById('day-detail-modal').classList.remove('active')"
+                    style="background:none; border:none; font-size:1.5rem; color:var(--text-muted); cursor:pointer;">×</button>
+            </div>
+            <div id="day-modal-body"
+                style="display:flex; flex-direction:column; gap:0.75rem; max-height:400px; overflow-y:auto;"></div>
+            <div style="margin-top:1.5rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button class="btn btn-outline" style="flex:1;"
+                    onclick="document.getElementById('day-detail-modal').classList.remove('active');">Close</button>
+                <button class="btn btn-primary" style="flex:1;" onclick="openBlockFromDay()">Block This Day</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Canvas Confetti for Doctor Success -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        let selectedDayDate = null;
+
+        function showToast(msg, color = '#10B981') {
+            const t = document.getElementById('toast-notif');
+            t.textContent = msg;
+            t.style.background = color;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function exportSchedule() {
+            showToast('📤 Schedule exported to calendar!');
+        }
+
+        function openBlockFromDay() {
+            document.getElementById('day-detail-modal').classList.remove('active');
+            if (selectedDayDate) {
+                document.getElementById('exc-date').value = selectedDayDate;
+            }
+            document.getElementById('exception-modal').classList.add('active');
+        }
+
+        function addException() {
+            const date = document.getElementById('exc-date').value;
+            const time = document.getElementById('exc-time').value;
+            const reason = document.getElementById('exc-reason').value || 'Blocked';
+            if (!date) return alert("Select a date!");
+
+            // Persist to localStorage
+            const mockExceptions = JSON.parse(localStorage.getItem('mockExceptions') || '[]');
+            mockExceptions.push({ date, startTime: time, type: 'Exception', reason });
+            localStorage.setItem('mockExceptions', JSON.stringify(mockExceptions));
+
+            // Hide Modal, Show Flower Shower
+            document.getElementById('exception-modal').classList.remove('active');
+            document.getElementById('success-overlay').classList.add('active');
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#4F46E5', '#10B981', '#F59E0B'] });
+
+            setTimeout(() => {
+                document.getElementById('success-overlay').classList.remove('active');
+                window.renderCalendar(); // Re-render to show new blocked slot
+            }, 2500);
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const grid = document.getElementById('calendar-grid');
+            let currentMonthOffset = 0;
+            const monthDisplay = document.getElementById('month-display');
+
+            document.getElementById('prev-month').addEventListener('click', () => { currentMonthOffset--; window.renderCalendar(); });
+            document.getElementById('next-month').addEventListener('click', () => { currentMonthOffset++; window.renderCalendar(); });
+
+            const today = new Date();
+
+            window.renderCalendar = async function () {
+                const days = [];
+                const baseDate = new Date();
+                baseDate.setDate(1);
+                baseDate.setMonth(baseDate.getMonth() + currentMonthOffset);
+
+                const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+                monthDisplay.innerText = `${monthNames[baseDate.getMonth()]} ${baseDate.getFullYear()}`;
+
+                const startDay = new Date(baseDate);
+                startDay.setDate(startDay.getDate() - startDay.getDay());
+
+                // Always render 6 weeks to fill the calendar completely
+                const totalDays = 42;
+                for (let i = 0; i < totalDays; i++) {
+                    const d = new Date(startDay);
+                    d.setDate(startDay.getDate() + i);
+                    days.push(d);
+                }
+
+                let appointments = [];
+                try {
+                    const res = await fetch('/api/appointments/doctor/all');
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data)) appointments = data;
+                    }
+                } catch (e) { console.error(e); }
+
+                // Merge in manually added exceptions
+                const mockExceptions = JSON.parse(localStorage.getItem('mockExceptions') || '[]');
+                appointments = [...appointments, ...mockExceptions];
+
+                grid.innerHTML = '';
+                const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+                for (let i = 0; i < 7; i++) {
+                    grid.innerHTML += `<div class="vit-cal-head">${dayNames[i]}</div>`;
+                }
+
+                const names = ['Michael Johnson', 'Amanda Lee', 'Sarah Connor', 'David Kim', 'Emma Watson', 'James Bond'];
+                const stdSlots = ['09:00 AM', '10:00 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM'];
+
+                days.forEach((dayDate, i) => {
+                    const dateString = dayDate.toISOString().split('T')[0];
+                    const numStr = dayDate.getDate();
+                    const isCurrentMonth = dayDate.getMonth() === baseDate.getMonth();
+                    const isToday = dayDate.toDateString() === today.toDateString();
+
+                    const col = document.createElement('div');
+                    col.className = 'vit-cal-cell' + (isToday ? ' today' : '');
+
+                    const numEl = document.createElement('span');
+                    numEl.className = 'vit-date-num' + (isCurrentMonth ? '' : ' muted');
+                    if (isToday) numEl.classList.add('today-num');
+                    numEl.textContent = numStr;
+                    col.appendChild(numEl);
+
+                    const dayAppts = appointments.filter(a => a.date && a.date.startsWith(dateString));
+                    let takenTimes = dayAppts.map(a => a.startTime || a.timeSlot);
+
+                    const seed = numStr + i;
+                    if (dayAppts.length < 3 && isCurrentMonth) {
+                        if (seed % 3 === 0 && !takenTimes.includes('10:00 AM')) {
+                            dayAppts.push({ startTime: '10:00 AM', simulatedName: names[seed % names.length], type: 'Telehealth' });
+                            takenTimes.push('10:00 AM');
+                        }
+                        if (seed % 4 === 0 && !takenTimes.includes('02:00 PM')) {
+                            dayAppts.push({ startTime: '02:00 PM', type: 'Telehealth', simulatedName: names[(seed + 1) % names.length] });
+                            takenTimes.push('02:00 PM');
+                        }
+                        if (seed % 7 === 0 && !takenTimes.includes('04:30 PM')) {
+                            dayAppts.push({ startTime: '04:30 PM', type: 'Telehealth', simulatedName: names[(seed + 2) % names.length] });
+                            takenTimes.push('04:30 PM');
+                        }
+                    }
+
+                    // Determine Badges (max 2 per day for visual parity)
+                    let activeSlots = stdSlots.filter((_, idx) => (seed + idx) % 5 !== 0);
+                    activeSlots = activeSlots.slice(0, 2);
+
+                    if (!isCurrentMonth) {
+                        // Keep faded slots empty for focus
+                    } else if (activeSlots.length === 0 && dayAppts.length === 0) {
+                        // Nothing
+                    } else {
+                        // Render Booked slots
+                        const renderAppts = dayAppts.slice(0, 1);
+                        renderAppts.forEach(a => {
+                            const isException = a.type === 'Exception';
+                            const pName = isException ? a.reason : (a.simulatedName || (a.patientId ? a.patientId.name : 'Web Booking'));
+                            const timeText = a.startTime || a.timeSlot || 'TBD';
+
+                            const badge = document.createElement('div');
+                            badge.className = 'vit-badge booked';
+                            badge.innerText = pName;
+                            badge.title = `${timeText} - ${isException ? 'Blocked' : 'Booked'}`;
+                            badge.onclick = (e) => { e.stopPropagation(); showDayModal(dayDate, dayAppts, stdSlots); };
+                            col.appendChild(badge);
+                        });
+
+                        // Render Available / Reserved slots
+                        activeSlots.forEach(time => {
+                            const showTime = (seed % 2 === 0);
+                            const badge = document.createElement('div');
+                            badge.className = showTime ? 'vit-badge reserved' : 'vit-badge available';
+                            badge.innerText = showTime ? time : 'Available';
+                            badge.onclick = (e) => { e.stopPropagation(); showDayModal(dayDate, dayAppts, stdSlots); };
+                            col.appendChild(badge);
+                        });
+                    }
+
+                    // Click entire cell to see day details
+                    col.addEventListener('click', () => {
+                        if (isCurrentMonth) showDayModal(dayDate, dayAppts, stdSlots);
+                    });
+
+                    grid.appendChild(col);
+                });
+            }
+
+            function showDayModal(dayDate, appts, stdSlots) {
+                selectedDayDate = dayDate.toISOString().split('T')[0];
+                const dateStr = dayDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+                document.getElementById('day-modal-title').textContent = `📅 ${dateStr}`;
+                const body = document.getElementById('day-modal-body');
+                body.innerHTML = '';
+
+                const names = ['Michael Johnson', 'Amanda Lee', 'Sarah Connor', 'David Kim', 'Emma Watson'];
+
+                if (appts.length === 0 && stdSlots.length === 0) {
+                    body.innerHTML = '<p style="color:var(--text-muted); text-align:center;">No appointments scheduled for this day.</p>';
+                } else {
+                    stdSlots.forEach((slot, idx) => {
+                        const booked = appts.find(a => (a.startTime || a.timeSlot) === slot);
+                        const name = booked ? (booked.simulatedName || booked.reason || 'Patient') : names[idx % names.length];
+                        const status = booked ? (booked.type === 'Exception' ? 'blocked' : 'booked') : (idx % 3 === 0 ? 'reserved' : 'available');
+                        const colors = { booked: '#f44336', available: '#4caf50', reserved: '#ff9800', blocked: '#6b7280' };
+
+                        const row = document.createElement('div');
+                        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:var(--background); border-radius:8px; border:1px solid var(--surface-light);';
+                        row.innerHTML = `
+                            <div>
+                                <div style="font-weight:600; font-size:0.9rem;">${slot}</div>
+                                <div style="font-size:0.8rem; color:var(--text-muted);">${status === 'available' ? 'Open Slot' : name}</div>
+                            </div>
+                            <span style="padding:0.2rem 0.7rem; border-radius:20px; font-size:0.75rem; font-weight:700; color:white; background:${colors[status]}; text-transform:capitalize;">${status}</span>
+                        `;
+                        body.appendChild(row);
+                    });
+                }
+
+                document.getElementById('day-detail-modal').classList.add('active');
+            }
+
+            // Init
+            window.renderCalendar();
+
+            // ─── Real-time Scheduling via Socket.IO ───
+            const socket = io();
+            const liveLog = document.getElementById('rt-log');
+
+            function addLiveEvent(msg, color = '#10B981') {
+                if (!liveLog) return;
+                const now = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const row = document.createElement('div');
+                row.style.cssText = `display:flex;gap:0.75rem;align-items:center;padding:0.6rem 0.9rem;background:var(--surface);border-radius:8px;border-left:3px solid ${color};animation:rtFadeIn 0.4s ease;`;
+                row.innerHTML = `<span style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;">${now}</span><span style="font-size:0.83rem;flex:1;">${msg}</span>`;
+                liveLog.prepend(row);
+                while (liveLog.children.length > 10) liveLog.removeChild(liveLog.lastChild);
+            }
+
+            socket.on('new_appointment', async (appt) => {
+                const name = appt.patientId ? (appt.patientId.name || 'Patient') : 'New Patient';
+                const time = appt.startTime || appt.timeSlot || 'TBD';
+                const date = appt.date || appt.appointmentDate || '';
+                addLiveEvent(`📅 <strong>${name}</strong> booked slot <strong>${time}</strong>${date ? ' on ' + date : ''}`, '#4F46E5');
+                showToast(`🔔 New booking: ${name} at ${time}`, '#4F46E5');
+                // Flash calendar re-render to show updated slot
+                setTimeout(() => window.renderCalendar(), 500);
+            });
+
+            socket.on('new_query', (query) => {
+                const name = query.patientId ? (query.patientId.name || 'Patient') : 'Patient';
+                addLiveEvent(`🚨 Urgent query from <strong>${name}</strong> — Severity ${query.predictedSeverity}/10`, '#f44336');
+            });
+
+            // Seed initial log
+            addLiveEvent('🟢 Real-time scheduling active — calendar syncing with all bookings', '#10B981');
+            addLiveEvent('🔄 Connected to TriageX scheduling server', '#4F46E5');
+        });
+    </script>
+    <style>
+        @keyframes rtFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .rt-panel {
+            background: var(--surface);
+            border: 1px solid var(--surface-light);
+            border-radius: 14px;
+            padding: 1.25rem;
+            margin-top: 1.5rem;
+        }
+
+        .rt-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10B981;
+            display: inline-block;
+            animation: rt-pulse 1.5s ease-in-out infinite;
+            margin-right: 6px;
+        }
+
+        @keyframes rt-pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.7);
+            }
+        }
+    </style>
+</body>
+
+</html>

@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - AI Triage</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-container {
+            flex: 1;
+            max-width: 800px;
+            width: 100%;
+            margin: 2rem auto;
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--surface-light);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--surface-light);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .bot-avatar {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(45deg, var(--primary), #9333EA);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius-lg);
+            line-height: 1.5;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.bot {
+            background: var(--surface-light);
+            align-self: flex-start;
+            border-bottom-left-radius: 0;
+        }
+
+        .message.user {
+            background: var(--primary);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 0;
+        }
+
+        .chat-input {
+            padding: 1.5rem;
+            border-top: 1px solid var(--surface-light);
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 1rem 1.5rem;
+            border-radius: 9999px;
+            border: 1px solid var(--surface-light);
+            background: var(--background);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+
+        .btn-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: var(--surface-light);
+            color: white;
+            font-size: 1.25rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .btn-icon:hover {
+            background: var(--primary);
+            transform: scale(1.05);
+        }
+
+        .btn-send {
+            background: var(--primary);
+        }
+
+        .btn-send:hover {
+            background: var(--primary-hover);
+        }
+
+        /* Analysis Box */
+        .analysis-box {
+            margin-top: 1rem;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 1.5rem;
+            border-radius: var(--radius-md);
+            color: #FCA5A5;
+            font-size: 0.95rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .analysis-title {
+            color: white;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Voice Recording Overlay */
+        .voice-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(10, 14, 30, 0.92);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .voice-overlay.active {
+            display: flex;
+        }
+
+        .voice-orb {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #6366f1, #4338ca);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.5);
+            position: relative;
+        }
+
+        .voice-orb.recording {
+            animation: orb-pulse 1.2s ease-out infinite;
+        }
+
+        @keyframes orb-pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.6);
+            }
+
+            70% {
+                box-shadow: 0 0 0 40px rgba(99, 102, 241, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(99, 102, 241, 0);
+            }
+        }
+
+        /* Waveform bars */
+        .waveform {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            height: 50px;
+        }
+
+        .wave-bar {
+            width: 5px;
+            border-radius: 99px;
+            background: #6366f1;
+            height: 8px;
+            transition: height 0.1s ease;
+        }
+
+        .waveform.active .wave-bar:nth-child(1) {
+            animation: wave1 0.6s ease-in-out infinite;
+        }
+
+        .waveform.active .wave-bar:nth-child(2) {
+            animation: wave1 0.6s ease-in-out 0.1s infinite;
+        }
+
+        .waveform.active .wave-bar:nth-child(3) {
+            animation: wave1 0.6s ease-in-out 0.2s infinite;
+        }
+
+        .waveform.active .wave-bar:nth-child(4) {
+            animation: wave1 0.6s ease-in-out 0.05s infinite;
+        }
+
+        .waveform.active .wave-bar:nth-child(5) {
+            animation: wave1 0.6s ease-in-out 0.3s infinite;
+        }
+
+        .waveform.active .wave-bar:nth-child(6) {
+            animation: wave1 0.6s ease-in-out 0.15s infinite;
+        }
+
+        .waveform.active .wave-bar:nth-child(7) {
+            animation: wave1 0.6s ease-in-out 0.25s infinite;
+        }
+
+        .waveform.active .wave-bar:nth-child(8) {
+            animation: wave1 0.6s ease-in-out 0.08s infinite;
+        }
+
+        @keyframes wave1 {
+
+            0%,
+            100% {
+                height: 8px;
+            }
+
+            50% {
+                height: 35px;
+                background: #818cf8;
+            }
+        }
+
+        /* Live transcript preview */
+        .live-transcript {
+            background: rgba(99, 102, 241, 0.12);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 12px;
+            padding: 0.75rem 1.1rem;
+            max-width: 420px;
+            width: 90%;
+            min-height: 52px;
+            font-size: 0.95rem;
+            color: #c7d2fe;
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* Btn-voice active state */
+        .btn-icon.recording {
+            background: #dc2626 !important;
+            animation: btn-flash 1s ease-in-out infinite;
+        }
+
+        @keyframes btn-flash {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.12);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar" style="max-width: 1200px; width: 100%; margin: 0 auto; padding: 1.5rem 2rem;">
+        <div class="logo" onclick="location.href='patient-dashboard.html'" style="cursor:pointer">
+            <span class="icon">⚕️</span> TriageX
+        </div>
+        <button class="btn btn-outline" onclick="location.href='patient-dashboard.html'">Return to Dashboard</button>
+    </nav>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="chat-title">
+                <div class="bot-avatar">🤖</div>
+                <div>
+                    <h3 style="margin: 0; font-size: 1.1rem;" id="bot-name">TriageX AI Triage Bot</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;" id="bot-status">Multilingual
+                        support active • 🟢
+                        Online</p>
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <select id="lang-selector" class="search-input" style="padding: 0.5rem; border-radius: 8px;">
+                    <option value="en-US">A/A English</option>
+                    <option value="ta-IN">அ தமிழ்</option>
+                    <option value="ml-IN">അ മലയാളം</option>
+                    <option value="te-IN">అ తెలుగు</option>
+                    <option value="hi-IN">अ हिंदी</option>
+                </select>
+                <button class="btn btn-outline btn-sm" onclick="location.href='book-appointment.html'"
+                    id="btn-skip">Skip to
+                    Booking</button>
+            </div>
+        </div>
+
+        <div class="chat-messages" id="chat-messages">
+            <div class="message bot">
+                Hello! 👋 I'm your TriageX AI health assistant. I can help understand your symptoms, predict severity,
+                and route you to the appropriate specialist.
+            </div>
+            <div class="message bot">
+                Could you please describe what you are experiencing right now?
+            </div>
+            <!-- Dynamic messages will appear here -->
+        </div>
+
+        <div class="chat-input">
+            <button class="btn-icon" title="Voice Input" id="btn-voice">🎤</button>
+            <input type="file" id="file-upload" style="display:none" accept="image/*,.pdf,.doc,.docx"
+                onchange="handleFileUpload(event)">
+            <button class="btn-icon" title="Upload Reports"
+                onclick="document.getElementById('file-upload').click()">📎</button>
+            <input type="text" id="user-input" class="input-field" placeholder="Or tap 🎤 to speak your symptoms..."
+                onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button class="btn-icon btn-send" onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+
+    <!-- Voice Recording Overlay -->
+    <div class="voice-overlay" id="voice-overlay">
+        <div style="text-align:center;">
+            <p
+                style="font-size:0.85rem; color:#a5b4fc; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:1rem;">
+                TriageX Voice Input</p>
+            <div class="voice-orb" id="voice-orb">🎤</div>
+        </div>
+        <div class="waveform" id="waveform">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+        </div>
+        <div style="text-align:center;">
+            <div id="voice-status" style="font-size:1.1rem; font-weight:600; color:white; margin-bottom:0.4rem;">
+                Listening...</div>
+            <div id="voice-timer" style="font-size:0.85rem; color:#a5b4fc;">0s</div>
+        </div>
+        <div class="live-transcript" id="live-transcript">Speak now — your words will appear here...</div>
+        <div style="display:flex; gap:1rem; align-items:center;">
+            <label
+                style="display:flex; align-items:center; gap:0.4rem; font-size:0.82rem; color:#a5b4fc; cursor:pointer;">
+                <input type="checkbox" id="auto-send-voice" style="cursor:pointer;"> Auto-send when done
+            </label>
+        </div>
+        <div style="display:flex; gap:1.5rem;">
+            <button onclick="stopVoiceRecording()"
+                style="padding:0.75rem 2rem; background:#dc2626; color:white; border:none; border-radius:99px; font-size:1rem; font-weight:600; cursor:pointer; font-family:'Outfit',sans-serif; transition:all 0.2s;"
+                onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">⏹
+                Stop</button>
+            <button onclick="cancelVoiceRecording()"
+                style="padding:0.75rem 2rem; background:rgba(255,255,255,0.1); color:white; border:1px solid rgba(255,255,255,0.2); border-radius:99px; font-size:1rem; cursor:pointer; font-family:'Outfit',sans-serif; transition:all 0.2s;"
+                onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">✕
+                Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chat-messages');
+        const userInput = document.getElementById('user-input');
+        const btnVoice = document.getElementById('btn-voice');
+        const langSelector = document.getElementById('lang-selector');
+
+        // Translation Strings Map
+        const uiLocales = {
+            'en-US': { botName: "TriageX AI Triage Bot", status: "Multilingual support active • 🟢 Online", skip: "Skip to Booking", inputPlaceholder: "Type your symptoms, e.g., 'I have severe chest pain...'", initial1: "Hello! 👋 I'm your TriageX AI health assistant. I can help understand your symptoms, predict severity, and route you to the appropriate specialist.", initial2: "Could you please describe what you are experiencing right now?" },
+            'ta-IN': { botName: "TriageX AI மருத்துவ உதவியாளர்", status: "பன்மொழி ஆதரவு செயலில் உள்ளது • 🟢 ஆன்லைன்", skip: "முன்பதிவுக்குச் செல்", inputPlaceholder: "உங்கள் அறிகுறிகளைத் தட்டச்சு செய்யவும், எ.கா. நெஞ்சு வலி...", initial1: "வணக்கம்! 👋 நான் உங்கள் AI சுகாதார உதவியாளர். உங்கள் அறிகுறிகளைப் புரிந்துகொள்ளவும், சரியான மருத்துவரிடம் வழிகாட்டவும் உதவுவேன்.", initial2: "நீங்கள் தற்போது என்ன அறிகுறிகளை அனுபவிக்கிறீர்கள் என்பதை விவரிக்க முடியுமா?" },
+            'ml-IN': { botName: "TriageX AI ആരോഗ്യ സഹായി", status: "ബഹുഭാഷാ പിന്തുണ സജീവമാണ് • 🟢 ഓൺലൈൻ", skip: "ബുക്കിംഗിലേക്ക് പോകുക", inputPlaceholder: "നിങ്ങളുടെ രോഗലക്ഷണങ്ങൾ ടൈപ്പ് ചെയ്യുക...", initial1: "നമസ്കാരം! 👋 ഞാൻ നിങ്ങളുടെ AI ആരോഗ്യ സഹായിയാണ്. നിങ്ങളുടെ ലക്ഷണങ്ങൾ മനസ്സിലാക്കാനും ശരിയായ ഡോക്ടറെ കാണിക്കാനും ഞാൻ സഹായിക്കും.", initial2: "നിങ്ങൾക്ക് ഇപ്പോൾ അനുഭവപ്പെടുന്ന ലക്ഷണങ്ങൾ എന്തൊക്കെയാണെന്ന് വിശദീകരിക്കാമോ?" },
+            'te-IN': { botName: "TriageX AI ట్రయాజ్ బాట్", status: "బహుభాషా మద్దతు సక్రియంగా ఉంది • 🟢 ఆన్‌లైన్", skip: "బుకింగ్‌కు వెళ్లండి", inputPlaceholder: "మీ లక్షణాలను టైప్ చేయండి...", initial1: "నమస్కారం! 👋 నేను మీ AI ఆరోగ్య సహాయకుడిని. మీ లక్షణాలను అర్థం చేసుకోవడానికి మరియు సరైన వైద్యుడి వద్దకు పంపడానికి నేను సహాయపడగలను.", initial2: "దయచేసి మీరు ఇప్పుడు ఏమి ఎదుర్కొంటున్నారో వివరించగలరా?" },
+            'hi-IN': { botName: "स्मार्टकेयर एआई स्वास्थ्य सहायक", status: "बहुभाषी समर्थन सक्रिय • 🟢 ऑनलाइन", skip: "बुकिंग पर जाएं", inputPlaceholder: "अपने लक्षण टाइप करें...", initial1: "नमस्ते! 👋 मैं आपका एआई स्वास्थ्य सहायक हूं। मैं आपके लक्षणों को समझने और सही विशेषज्ञ के पास भेजने में मदद कर सकता हूं।", initial2: "कृपया बताएं कि आप अभी कैसा महसूस कर रहे हैं?" }
+        };
+
+        let step = 0;
+        let uploadedFileBase64 = null;
+        let uploadedFileName = null;
+        let currentSymptomMatch = null;
+        let currentLang = 'en-US';
+
+        langSelector.addEventListener('change', (e) => {
+            currentLang = e.target.value;
+            const t = uiLocales[currentLang];
+            document.getElementById('bot-name').innerText = t.botName;
+            document.getElementById('bot-status').innerText = t.status;
+            document.getElementById('btn-skip').innerText = t.skip;
+            userInput.placeholder = t.inputPlaceholder;
+
+            // clear & reset chat
+            chatMessages.innerHTML = `
+                <div class="message bot">${t.initial1}</div>
+                <div class="message bot">${t.initial2}</div>
+            `;
+            step = 0;
+            currentSymptomMatch = null;
+        });
+
+        // Comprehensive Medical Mock Dataset with Multilingual Keywords
+        const medicalDataset = [
+            {
+                keywords: ['chest pain', 'heart', 'breathing', 'crushing', 'நெஞ்சு வலி', 'மார்பு', 'നെഞ്ചുവേദന', 'ఛాతీ నొప్పి', 'छाती में दर्द'],
+                severity: 9,
+                priority: 'Critical',
+                botFollowUp: "Chest pain can be associated with severe cardiac issues. Can you confirm if the pain is radiating to your arm, neck, or jaw, and if you have shortness of breath?",
+                botFinal: "Based on your description of chest pain, this is a CRITICAL medical emergency. My immediate analysis points to a potential cardiovascular event (like myocardial infarction). Please do NOT wait. Call emergency services (911) immediately or proceed to the nearest emergency room."
+            },
+            {
+                keywords: ['headache', 'migraine', 'head', 'throbbing', 'தலைவலி', 'தலை', 'തലവേദന', 'తలనొప్పి', 'सिरदर्द'],
+                severity: 4,
+                priority: 'Medium',
+                botFollowUp: "I hear you. Headaches can be quite uncomfortable. Is the pain accompanied by nausea, sensitivity to light, or visual changes (like an aura)?",
+                botFinal: "Your symptoms align closely with a classic migraine or tension headache. Ensure you stay hydrated, rest in a dark, quiet room, and consider over-the-counter pain relief. I have logged this to your physician's queue for a routine check-up, but if it worsens to the worst headache of your life suddenly, seek emergency care."
+            },
+            {
+                keywords: ['fever', 'temperature', 'chills', 'hot', 'காய்ச்சல்', 'சூடு', 'പനി', 'జ్వరం', 'बुखार'],
+                severity: 5,
+                priority: 'Medium',
+                botFollowUp: "A fever is usually a sign your body is fighting off an infection. How high is your temperature, and do you have any accompanying symptoms like a cough, sore throat, or body aches?",
+                botFinal: "Given the fever characteristics you described, this indicates a systemic immune response, potentially viral or bacterial (such as influenza). Please monitor your temperature, stay well-hydrated, and use antipyretics like acetaminophen. I have added this query to Dr. Basheer's queue for further review."
+            },
+            {
+                keywords: ['stomach', 'nausea', 'vomit', 'abdomen', 'pain', 'வயிறு', 'வாந்தி', 'വയറുവേദന', 'కడుపు నొప్పి', 'पेट दर्द'],
+                severity: 6,
+                priority: 'High',
+                botFollowUp: "Abdominal pain can stem from multiple systems. Is the pain localized to one specific area (like the lower right side) and is it sharp or dull?",
+                botFinal: "Based on your abdominal profile, this warrants a timely medical evaluation to rule out conditions like appendicitis or severe gastroenteritis. I am marking this query as High Priority to ensure a doctor reviews it as soon as possible."
+            },
+            {
+                keywords: ['rash', 'skin', 'itch', 'red', 'bumps', 'அரிப்பு', 'தோல்', 'ചൊറിച്ചിൽ', 'దురద', 'खुजली'],
+                severity: 3,
+                priority: 'Low',
+                botFollowUp: "Skin issues can be caused by allergies, infections, or contact dermatitis. Could you upload a photo using the attachment button (📎)? And is it spreading rapidly?",
+                botFinal: "Reviewing your dermatology notes, this appears to be a localized reaction, possibly contact dermatitis or a mild allergic response. Apply a cool compress and consider an over-the-counter antihistamine. Dr. Thagarajan will review your notes and any attached photos during their next available slot."
+            }
+        ];
+
+        // Enhanced Voice Recognition
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let voiceTimer = null;
+        let voiceSeconds = 0;
+        let recognition = null;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;       // keep listening
+            recognition.interimResults = true;   // show live text
+            recognition.maxAlternatives = 1;
+
+            btnVoice.addEventListener('click', startVoiceRecording);
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                let final = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        final += event.results[i][0].transcript;
+                    } else {
+                        interim += event.results[i][0].transcript;
+                    }
+                }
+                // Show interim in overlay
+                const display = final || interim;
+                document.getElementById('live-transcript').textContent = display || 'Speak now — your words will appear here...';
+                if (final) userInput.value = (userInput.value + ' ' + final).trim();
+            };
+
+            recognition.onerror = (e) => {
+                if (e.error !== 'no-speech') {
+                    document.getElementById('voice-status').textContent = '⚠️ Mic error: ' + e.error;
+                    setTimeout(cancelVoiceRecording, 1500);
+                }
+            };
+
+            recognition.onend = () => {
+                // Auto-restart if overlay still open (continuous mode)
+                if (document.getElementById('voice-overlay').classList.contains('active') && recognition) {
+                    try { recognition.start(); } catch (e) { }
+                }
+            };
+        } else {
+            btnVoice.addEventListener('click', () => alert('Voice recognition is not supported in this browser. Please use Chrome.'));
+        }
+
+        function startVoiceRecording() {
+            if (!recognition) return;
+            recognition.lang = currentLang;
+            document.getElementById('voice-overlay').classList.add('active');
+            document.getElementById('voice-orb').classList.add('recording');
+            document.getElementById('waveform').classList.add('active');
+            document.getElementById('voice-status').textContent = 'Listening...';
+            document.getElementById('live-transcript').textContent = 'Speak now — your words will appear here...';
+            btnVoice.classList.add('recording');
+            voiceSeconds = 0;
+            voiceTimer = setInterval(() => {
+                voiceSeconds++;
+                document.getElementById('voice-timer').textContent = voiceSeconds + 's';
+                if (voiceSeconds >= 30) stopVoiceRecording(); // max 30s
+            }, 1000);
+            try { recognition.start(); } catch (e) { }
+        }
+
+        function stopVoiceRecording() {
+            if (recognition) try { recognition.stop(); } catch (e) { }
+            clearInterval(voiceTimer);
+            document.getElementById('voice-overlay').classList.remove('active');
+            document.getElementById('voice-orb').classList.remove('recording');
+            document.getElementById('waveform').classList.remove('active');
+            btnVoice.classList.remove('recording');
+            document.getElementById('voice-status').textContent = 'Listening...';
+            // Auto-send if checked
+            if (document.getElementById('auto-send-voice').checked && userInput.value.trim()) {
+                setTimeout(sendMessage, 300);
+            }
+        }
+
+        function cancelVoiceRecording() {
+            if (recognition) try { recognition.stop(); } catch (e) { }
+            clearInterval(voiceTimer);
+            document.getElementById('voice-overlay').classList.remove('active');
+            document.getElementById('voice-orb').classList.remove('recording');
+            document.getElementById('waveform').classList.remove('active');
+            btnVoice.classList.remove('recording');
+            userInput.value = ''; // discard if cancelled
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                uploadedFileName = file.name;
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    uploadedFileBase64 = e.target.result;
+                    addMessage(`Attached File: ${uploadedFileName}`, 'user');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text && !uploadedFileBase64) return;
+
+            if (text) addMessage(text, 'user');
+            userInput.value = '';
+
+            // On first input, scan for dataset matches
+            if (step === 0 && text) {
+                const lowerText = text.toLowerCase();
+                for (let ds of medicalDataset) {
+                    if (ds.keywords.some(kw => lowerText.includes(kw))) {
+                        currentSymptomMatch = ds;
+                        break;
+                    }
+                }
+            }
+
+            if (step === 1) {
+                try {
+                    const patientId = localStorage.getItem('mongoPatientId') || '69a32877fa2acfa21a5401bc'; // Fallback to test ID if not logged in
+                    const res = await fetch('/api/queries', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            patientId: patientId,
+                            symptomsDescription: text || `User uploaded attachment: ${uploadedFileName}`,
+                            attachments: uploadedFileBase64 ? [uploadedFileBase64] : [],
+                            overrideSeverity: currentSymptomMatch ? currentSymptomMatch.severity : null,
+                            overridePriority: currentSymptomMatch ? currentSymptomMatch.priority : null
+                        })
+                    });
+                    const data = await res.json();
+
+                    setTimeout(() => respondBot(data), 1200);
+                } catch (e) {
+                    console.error("Error saving query", e);
+                    setTimeout(() => addMessage("Error connecting to server.", 'bot'), 1200);
+                }
+            } else {
+                setTimeout(() => respondBot(null, text), 1200);
+            }
+        }
+
+        function addMessage(text, sender) {
+            const div = document.createElement('div');
+            div.className = `message ${sender}`;
+            div.innerText = text;
+            chatMessages.appendChild(div);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function respondBot(queryData, fallbackText = "") {
+            let response = "";
+            let analysisHtml = "";
+
+            if (step === 0) {
+                response = currentSymptomMatch ? currentSymptomMatch.botFollowUp : "I understand. To help prioritize your case, could you tell me how long you've had these symptoms, and how severe they are on a scale of 1 to 10?";
+                step++;
+            } else if (step === 1 && queryData) {
+                const isUrgent = queryData.priorityLevel === 'Critical' || queryData.priorityLevel === 'High';
+
+                response = currentSymptomMatch ? currentSymptomMatch.botFinal : "I have analyzed your situation and processed your symptoms against your medical history profile.";
+
+                if (isUrgent) {
+                    analysisHtml = `
+                        <div class="analysis-box">
+                            <div class="analysis-title">🚨 System Alert: High Priority Detected</div>
+                            <div><strong>Predicted Severity:</strong> ${queryData.predictedSeverity}/10</div>
+                            <div style="margin-top:0.5rem">Based on your input, you may be experiencing urgent symptoms requiring immediate attention. Your query has been successfully routed to an available specialist bypassing standard queue.</div>
+                            <br>
+                            <button class="btn btn-primary btn-sm" style="background:#dc2626; color:white; border:none; box-shadow:none" onclick="location.href='book-appointment.html'">Book Emergency Slot Instantly</button>
+                        </div>`;
+                } else {
+                    analysisHtml = `
+                        <div class="analysis-box" style="background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3); color: #6EE7B7;">
+                            <div class="analysis-title" style="color: white;">✅ Routine Priority Logged</div>
+                            <div><strong>Predicted Severity:</strong> ${queryData.predictedSeverity}/10</div>
+                            <div style="margin-top:0.5rem">Your query has been assigned to the doctor's standard queue.</div>
+                        </div>`;
+                }
+                step++;
+            } else {
+                response = "Your query has been logged and the doctor will be with you shortly. Please proceed to book the slot or wait for further instructions.";
+            }
+
+            if (response) {
+                addMessage(response, 'bot');
+                if (analysisHtml) {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = analysisHtml;
+                    chatMessages.appendChild(tempDiv.firstElementChild);
+                    scrollToBottom();
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>

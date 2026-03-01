@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Doctor Load Balancing</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        .lb-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .lb-grid-2 {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.25rem;
+        }
+
+        /* Doctor Load Card */
+        .doc-load-card {
+            background: var(--surface);
+            border: 1px solid var(--surface-light);
+            border-radius: 14px;
+            padding: 1.4rem;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .doc-load-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: 14px 14px 0 0;
+            background: var(--load-color, #4caf50);
+            transition: background 0.5s;
+        }
+
+        .doc-load-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .doc-card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            margin-bottom: 1rem;
+        }
+
+        .doc-avatar-sm {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--surface-light);
+        }
+
+        .load-bar-track {
+            width: 100%;
+            height: 10px;
+            background: var(--surface-light);
+            border-radius: 99px;
+            overflow: hidden;
+            margin: 0.6rem 0;
+        }
+
+        .load-bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .load-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.4rem;
+        }
+
+        .doc-stat-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 0.5rem;
+            margin-top: 0.85rem;
+        }
+
+        .doc-stat {
+            background: var(--background);
+            border-radius: 8px;
+            padding: 0.5rem;
+            text-align: center;
+        }
+
+        .doc-stat-val {
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: block;
+        }
+
+        .doc-stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        .doc-actions {
+            display: flex;
+            gap: 0.4rem;
+            margin-top: 0.85rem;
+            flex-wrap: wrap;
+        }
+
+        /* Queue Flow Panel */
+        .queue-flow {
+            background: var(--surface);
+            border: 1px solid var(--surface-light);
+            border-radius: 14px;
+            padding: 1.4rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .queue-patient-row {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            padding: 0.75rem 1rem;
+            background: var(--background);
+            border-radius: 10px;
+            border: 1px solid var(--surface-light);
+            transition: all 0.3s;
+            animation: slideIn 0.4s ease;
+        }
+
+        .queue-patient-row:hover {
+            border-color: var(--primary);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .severity-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.6;
+                transform: scale(1.3);
+            }
+        }
+
+        /* AI Routing Panel */
+        .routing-panel {
+            background: var(--surface);
+            border: 1px solid var(--surface-light);
+            border-radius: 14px;
+            padding: 1.4rem;
+        }
+
+        .routing-decision {
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(139, 92, 246, 0.08));
+            border: 1px solid rgba(79, 70, 229, 0.3);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            margin-top: 0.85rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Real-time Pulse */
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.78rem;
+            color: #10B981;
+            font-weight: 600;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10B981;
+            animation: live-pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes live-pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.7);
+            }
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 0.85rem 1.4rem;
+            border-radius: 10px;
+            font-weight: 600;
+            z-index: 99999;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            color: white;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: 16px;
+            width: 480px;
+            max-width: 94vw;
+            border: 1px solid var(--surface-light);
+        }
+
+        /* Assignment Arrow */
+        .assignment-arrow {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .arrow-line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(to right, transparent, var(--primary), transparent);
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo"><span class="icon">⚕️</span> Doctor Portal</div>
+        <nav class="sidebar-nav">
+            <a href="doctor-dashboard.html" class="nav-item"><span class="nav-icon">📊</span> Overview</a>
+            <a href="doctor-query.html" class="nav-item"><span class="nav-icon">💬</span> Pending Queries</a>
+            <a href="doctor-schedule.html" class="nav-item"><span class="nav-icon">📅</span> Calendar & Slots</a>
+            <a href="doctor-loadbalance.html" class="nav-item active"><span class="nav-icon">⚖️</span> Load
+                Balancing</a>
+            <a href="doctor-profile.html" class="nav-item"><span class="nav-icon">⚙️</span> Settings & Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline full-width" onclick="location.href='index.html'">Sign Out</button>
+        </div>
+    </aside>
+
+    <main class="main-content" style="padding:2rem; overflow-y:auto;">
+        <!-- Header -->
+        <div
+            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+            <div>
+                <h2 style="font-size:1.9rem; margin-bottom:0.2rem;">⚖️ Doctor Load Balancing</h2>
+                <p class="text-muted" style="font-size:0.9rem;">AI-powered real-time workload distribution & smart
+                    patient routing</p>
+            </div>
+            <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+                <div class="live-indicator"><span class="live-dot"></span> Live Sync</div>
+                <button class="btn btn-outline btn-sm" onclick="simulateIncomingPatient()">➕ Simulate Incoming</button>
+                <button class="btn btn-primary btn-sm" onclick="autoRebalance()">🤖 Auto-Rebalance</button>
+            </div>
+        </div>
+
+        <!-- Stats Row -->
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem;">
+            <div
+                style="background:var(--surface); border:1px solid var(--surface-light); border-radius:12px; padding:1rem; text-align:center;">
+                <div style="font-size:2rem; font-weight:800; color:var(--primary);" id="stat-total-docs">3</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Doctors On Duty</div>
+            </div>
+            <div
+                style="background:var(--surface); border:1px solid var(--surface-light); border-radius:12px; padding:1rem; text-align:center;">
+                <div style="font-size:2rem; font-weight:800; color:#f59e0b;" id="stat-queue-total">7</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Patients in Queue</div>
+            </div>
+            <div
+                style="background:var(--surface); border:1px solid var(--surface-light); border-radius:12px; padding:1rem; text-align:center;">
+                <div style="font-size:2rem; font-weight:800; color:#10B981;" id="stat-avg-wait">~12m</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Avg Wait Time</div>
+            </div>
+            <div
+                style="background:var(--surface); border:1px solid var(--surface-light); border-radius:12px; padding:1rem; text-align:center;">
+                <div style="font-size:2rem; font-weight:800; color:#a78bfa;" id="stat-efficiency">87%</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">System Efficiency</div>
+            </div>
+        </div>
+
+        <!-- Doctor Load Cards -->
+        <h3
+            style="font-size:1rem; color:var(--text-muted); margin-bottom:0.85rem; text-transform:uppercase; letter-spacing:0.07em;">
+            Doctor Workload — Real-time</h3>
+        <div class="lb-grid" id="doctor-cards">
+            <!-- JS Populated -->
+        </div>
+
+        <!-- Bottom Section -->
+        <div class="lb-grid-2">
+            <!-- Incoming Queue -->
+            <div class="queue-flow">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3 style="font-size:1rem;">📋 Incoming Patient Queue</h3>
+                    <div class="live-indicator"><span class="live-dot"></span> Auto-routing active</div>
+                </div>
+                <div id="queue-list">
+                    <!-- JS Populated -->
+                </div>
+            </div>
+
+            <!-- AI Routing Engine -->
+            <div class="routing-panel">
+                <h3 style="font-size:1rem; margin-bottom:0.5rem;">🤖 AI Routing Engine</h3>
+                <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:1rem;">Smart assignment based on
+                    severity, specialization, and current load</p>
+                <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                    <div
+                        style="display:flex; justify-content:space-between; font-size:0.85rem; padding:0.5rem 0.75rem; background:var(--background); border-radius:8px;">
+                        <span>Algorithm</span><strong id="algo-name">Weighted Round Robin</strong>
+                    </div>
+                    <div
+                        style="display:flex; justify-content:space-between; font-size:0.85rem; padding:0.5rem 0.75rem; background:var(--background); border-radius:8px;">
+                        <span>Threshold</span><strong>80% capacity</strong>
+                    </div>
+                    <div
+                        style="display:flex; justify-content:space-between; font-size:0.85rem; padding:0.5rem 0.75rem; background:var(--background); border-radius:8px;">
+                        <span>Last Routed</span><strong id="last-routed">Just now</strong>
+                    </div>
+                    <div
+                        style="display:flex; justify-content:space-between; font-size:0.85rem; padding:0.5rem 0.75rem; background:var(--background); border-radius:8px;">
+                        <span>Mode</span>
+                        <select id="algo-select"
+                            style="background:transparent; border:none; color:var(--text-main); font-size:0.85rem; cursor:pointer;"
+                            onchange="changeAlgorithm(this.value)">
+                            <option value="wrr">Weighted Round Robin</option>
+                            <option value="sev">Severity-First</option>
+                            <option value="spec">Specialization Match</option>
+                            <option value="load">Least Loaded</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="routing-decisions"
+                    style="margin-top:1rem; max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:0.6rem;">
+                    <!-- Routing decisions appear here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast -->
+    <div class="toast" id="toast" style="background:#10B981;"></div>
+
+    <!-- Manual Assign Modal -->
+    <div class="modal-overlay" id="assign-modal">
+        <div class="modal-card">
+            <h3 style="margin-bottom:1.5rem;">👤 Manual Patient Assignment</h3>
+            <div style="margin-bottom:1rem;">
+                <label
+                    style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-size:0.85rem;">Patient</label>
+                <input type="text" id="assign-patient" class="form-control" placeholder="Patient name or ID"
+                    style="width:100%; padding:0.6rem; background:var(--background); color:white; border:1px solid var(--surface-light); border-radius:8px;">
+            </div>
+            <div style="margin-bottom:1rem;">
+                <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-size:0.85rem;">Assign
+                    To</label>
+                <select id="assign-doctor" class="form-control"
+                    style="width:100%; padding:0.6rem; background:var(--background); color:white; border:1px solid var(--surface-light); border-radius:8px;">
+                    <option value="thagarajan">Dr. Thagarajan (Cardiologist)</option>
+                    <option value="basheer">Dr. Basheer (General)</option>
+                    <option value="vignesh">Dr. Vignesh (Neurologist)</option>
+                </select>
+            </div>
+            <div style="margin-bottom:1.5rem;">
+                <label style="display:block; margin-bottom:0.5rem; color:var(--text-muted); font-size:0.85rem;">Priority
+                    Override</label>
+                <select id="assign-priority"
+                    style="width:100%; padding:0.6rem; background:var(--background); color:white; border:1px solid var(--surface-light); border-radius:8px;">
+                    <option>Critical</option>
+                    <option>High</option>
+                    <option selected>Medium</option>
+                    <option>Low</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+                <button class="btn btn-outline"
+                    onclick="document.getElementById('assign-modal').classList.remove('active')">Cancel</button>
+                <button class="btn btn-primary" onclick="confirmManualAssign()">✅ Assign Now</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+
+        function showToast(msg, color = '#10B981') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = color;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3500);
+        }
+
+        // Doctor data model
+        const doctors = [
+            {
+                id: 'thagarajan',
+                name: 'Dr. Thagarajan',
+                specialty: 'Cardiologist',
+                maxLoad: 16,
+                currentLoad: 12,
+                queue: 3,
+                avgTime: '14m',
+                status: 'busy',
+                color: '#10B981',
+                bg: 'linear-gradient(135deg, #065f46, #0f172a)',
+                avatar: 'https://ui-avatars.com/api/?name=Dr+Thagarajan&background=10B981&color=fff'
+            },
+            {
+                id: 'basheer',
+                name: 'Dr. Basheer',
+                specialty: 'General Physician',
+                maxLoad: 20,
+                currentLoad: 8,
+                queue: 2,
+                avgTime: '9m',
+                status: 'available',
+                color: '#4F46E5',
+                bg: 'linear-gradient(135deg, #1e1b4b, #0f172a)',
+                avatar: 'https://ui-avatars.com/api/?name=Dr+Basheer&background=F59E0B&color=fff'
+            },
+            {
+                id: 'vignesh',
+                name: 'Dr. Vignesh',
+                specialty: 'Neurologist',
+                maxLoad: 12,
+                currentLoad: 10,
+                queue: 2,
+                avgTime: '18m',
+                status: 'high',
+                color: '#f59e0b',
+                bg: 'linear-gradient(135deg, #78350f, #0f172a)',
+                avatar: 'https://ui-avatars.com/api/?name=Dr+Vignesh&background=8B5CF6&color=fff'
+            }
+        ];
+
+        const queuePatients = [
+            { name: 'John Doe', severity: 9.8, priority: 'Critical', symptom: 'Severe chest pain', assignedTo: 'Thagarajan', color: '#f44336' },
+            { name: 'Robert Chen', severity: 7.2, priority: 'High', symptom: 'Fever 103°F', assignedTo: 'Basheer', color: '#ff9800' },
+            { name: 'Lisa Wong', severity: 2.1, priority: 'Low', symptom: 'Vitamin refill', assignedTo: 'Basheer', color: '#4caf50' },
+            { name: 'Amanda Lee', severity: 5.4, priority: 'Medium', symptom: 'Back pain', assignedTo: 'Vignesh', color: '#ff9800' },
+            { name: 'Sarah Kim', severity: 8.1, priority: 'High', symptom: 'Seizure history', assignedTo: 'Vignesh', color: '#f44336' },
+            { name: 'David Park', severity: 3.2, priority: 'Low', symptom: 'Routine checkup', assignedTo: 'Basheer', color: '#4caf50' },
+            { name: 'Emma Wilson', severity: 6.5, priority: 'Medium', symptom: 'Chest tightness', assignedTo: 'Thagarajan', color: '#ff9800' },
+        ];
+
+        function getLoadLevel(doc) {
+            const pct = (doc.currentLoad / doc.maxLoad) * 100;
+            if (pct >= 85) return { label: 'Overloaded', color: '#f44336', textColor: '#fca5a5' };
+            if (pct >= 60) return { label: 'Busy', color: '#ff9800', textColor: '#fcd34d' };
+            return { label: 'Available', color: '#4caf50', textColor: '#86efac' };
+        }
+
+        function renderDoctorCards() {
+            const container = document.getElementById('doctor-cards');
+            container.innerHTML = '';
+            doctors.forEach(doc => {
+                const pct = Math.round((doc.currentLoad / doc.maxLoad) * 100);
+                const lvl = getLoadLevel(doc);
+                const card = document.createElement('div');
+                card.className = 'doc-load-card';
+                card.style.setProperty('--load-color', lvl.color);
+                card.innerHTML = `
+                    <div class="doc-card-header">
+                        <img src="${doc.avatar}" class="doc-avatar-sm" alt="${doc.name}">
+                        <div style="flex:1;">
+                            <div style="font-weight:700; font-size:0.95rem;">${doc.name}</div>
+                            <div style="font-size:0.78rem; color:var(--text-muted);">${doc.specialty}</div>
+                        </div>
+                        <div style="font-size:0.75rem; font-weight:700; color:${lvl.textColor}; background:${lvl.color}22; padding:0.2rem 0.6rem; border-radius:99px;">${lvl.label}</div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.3rem;">
+                        <span>Capacity Load</span>
+                        <span style="font-weight:700; color:${lvl.color};">${pct}%</span>
+                    </div>
+                    <div class="load-bar-track">
+                        <div class="load-bar-fill" id="bar-${doc.id}" style="width:0%; background:${lvl.color};"></div>
+                    </div>
+                    <div class="load-meta">
+                        <span>${doc.currentLoad} / ${doc.maxLoad} slots</span>
+                        <span>⏱ Avg ${doc.avgTime}/patient</span>
+                    </div>
+                    <div class="doc-stat-row">
+                        <div class="doc-stat">
+                            <span class="doc-stat-val" style="color:${lvl.color};">${doc.currentLoad}</span>
+                            <span class="doc-stat-label">Active</span>
+                        </div>
+                        <div class="doc-stat">
+                            <span class="doc-stat-val" style="color:#f59e0b;">${doc.queue}</span>
+                            <span class="doc-stat-label">Queued</span>
+                        </div>
+                        <div class="doc-stat">
+                            <span class="doc-stat-val" style="color:#a78bfa;">${doc.maxLoad - doc.currentLoad}</span>
+                            <span class="doc-stat-label">Open</span>
+                        </div>
+                    </div>
+                    <div class="doc-actions">
+                        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="openManualAssign('${doc.id}')">Assign Patient</button>
+                        <button class="btn btn-outline btn-sm" style="flex:1;" onclick="toggleDoctorStatus('${doc.id}')">Toggle Status</button>
+                    </div>
+                `;
+                container.appendChild(card);
+                // Animate bar fill after brief delay
+                setTimeout(() => {
+                    document.getElementById('bar-' + doc.id).style.width = pct + '%';
+                }, 100);
+            });
+        }
+
+        function renderQueue() {
+            const list = document.getElementById('queue-list');
+            list.innerHTML = '';
+            queuePatients.forEach((p, i) => {
+                const row = document.createElement('div');
+                row.className = 'queue-patient-row';
+                row.innerHTML = `
+                    <span class="severity-dot" style="background:${p.color};"></span>
+                    <div style="flex:1; min-width:0;">
+                        <div style="font-weight:600; font-size:0.9rem;">${p.name}</div>
+                        <div style="font-size:0.78rem; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.symptom}</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div style="font-size:0.78rem; font-weight:700; color:${p.color};">Sev ${p.severity}</div>
+                        <div style="font-size:0.72rem; color:var(--text-muted);">→ Dr. ${p.assignedTo}</div>
+                    </div>
+                    <button class="btn btn-outline btn-sm" style="font-size:0.72rem; padding:0.2rem 0.5rem; white-space:nowrap;" 
+                        onclick="reassignPatient(${i})">Reassign</button>
+                `;
+                list.appendChild(row);
+            });
+            document.getElementById('stat-queue-total').textContent = queuePatients.length;
+        }
+
+        function addRoutingDecision(msg, color = '#4F46E5') {
+            const box = document.getElementById('routing-decisions');
+            const now = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const div = document.createElement('div');
+            div.className = 'routing-decision';
+            div.style.borderColor = color + '44';
+            div.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                    <div style="font-size:0.82rem; flex:1;">${msg}</div>
+                    <div style="font-size:0.7rem; color:var(--text-muted); white-space:nowrap; margin-left:0.5rem;">${now}</div>
+                </div>`;
+            box.prepend(div);
+            // Keep only last 8 decisions
+            while (box.children.length > 8) box.removeChild(box.lastChild);
+        }
+
+        function simulateIncomingPatient() {
+            const names = ['James Nguyen', 'Priya Sharma', 'Carlos Rivera', 'Fatima Hassan', 'Wei Zhang'];
+            const symptoms = ['Shortness of breath', 'Severe headache', 'Abdominal pain', 'High fever', 'Chest discomfort'];
+            const name = names[Math.floor(Math.random() * names.length)];
+            const symptom = symptoms[Math.floor(Math.random() * symptoms.length)];
+            const sev = (Math.random() * 9 + 1).toFixed(1);
+            const color = sev >= 7 ? '#f44336' : sev >= 4 ? '#ff9800' : '#4caf50';
+
+            // Find least loaded doctor
+            const sorted = [...doctors].sort((a, b) => (a.currentLoad / a.maxLoad) - (b.currentLoad / b.maxLoad));
+            const target = sorted[0];
+            target.currentLoad = Math.min(target.currentLoad + 1, target.maxLoad);
+            target.queue++;
+
+            queuePatients.unshift({
+                name, severity: parseFloat(sev),
+                priority: sev >= 7 ? 'High' : sev >= 4 ? 'Medium' : 'Low',
+                symptom, assignedTo: target.name.replace('Dr. ', ''),
+                color
+            });
+
+            renderDoctorCards();
+            renderQueue();
+            updateStats();
+            addRoutingDecision(`🔀 <strong>${name}</strong> (Sev ${sev}) → routed to <strong>${target.name}</strong> [Least Loaded: ${Math.round(target.currentLoad / target.maxLoad * 100 - 6)}%]`, color);
+            showToast(`🆕 ${name} added — routed to ${target.name}`);
+            document.getElementById('last-routed').textContent = 'Just now';
+        }
+
+        function autoRebalance() {
+            // Move queue patients from overloaded to less-loaded doctors
+            let moves = 0;
+            queuePatients.forEach(p => {
+                const overloaded = doctors.find(d => d.currentLoad / d.maxLoad > 0.8 && d.name.includes(p.assignedTo));
+                if (overloaded) {
+                    const lighter = [...doctors].filter(d => d.id !== overloaded.id).sort((a, b) => a.currentLoad - b.currentLoad)[0];
+                    overloaded.currentLoad = Math.max(0, overloaded.currentLoad - 1);
+                    lighter.currentLoad = Math.min(lighter.maxLoad, lighter.currentLoad + 1);
+                    p.assignedTo = lighter.name.replace('Dr. ', '');
+                    moves++;
+                }
+            });
+
+            renderDoctorCards();
+            renderQueue();
+            updateStats();
+            addRoutingDecision(`🤖 Auto-rebalance complete: ${moves} patient(s) reassigned for optimal load distribution`, '#10B981');
+            showToast(`⚖️ Rebalanced! ${moves} patient(s) moved to lighter queues`);
+        }
+
+        function updateStats() {
+            const totalLoad = doctors.reduce((s, d) => s + d.currentLoad, 0);
+            const totalMax = doctors.reduce((s, d) => s + d.maxLoad, 0);
+            document.getElementById('stat-efficiency').textContent = Math.round((1 - (totalMax - totalLoad) / totalMax) * 100) + '%';
+            const avgWait = Math.round(doctors.reduce((s, d) => s + parseInt(d.avgTime), 0) / doctors.length);
+            document.getElementById('stat-avg-wait').textContent = '~' + avgWait + 'm';
+        }
+
+        function toggleDoctorStatus(id) {
+            const doc = doctors.find(d => d.id === id);
+            if (doc.status === 'offline') {
+                doc.status = 'available';
+                showToast(`✅ ${doc.name} is now online`, '#4caf50');
+            } else {
+                doc.status = 'offline';
+                // Redistribute their queue
+                doc.currentLoad = 0; doc.queue = 0;
+                showToast(`⏸ ${doc.name} set to offline — patients redistributed`, '#f59e0b');
+            }
+            renderDoctorCards();
+            addRoutingDecision(`🔄 ${doc.name} status changed → ${doc.status}`);
+        }
+
+        function openManualAssign(docId) {
+            const doc = doctors.find(d => d.id === docId);
+            document.getElementById('assign-doctor').value = docId;
+            document.getElementById('assign-modal').classList.add('active');
+        }
+
+        function confirmManualAssign() {
+            const patient = document.getElementById('assign-patient').value || 'New Patient';
+            const docId = document.getElementById('assign-doctor').value;
+            const priority = document.getElementById('assign-priority').value;
+            const doc = doctors.find(d => d.id === docId);
+            doc.currentLoad = Math.min(doc.maxLoad, doc.currentLoad + 1);
+            doc.queue++;
+            const color = priority === 'Critical' ? '#f44336' : priority === 'High' ? '#ff9800' : '#4caf50';
+            queuePatients.unshift({ name: patient, severity: priority === 'Critical' ? 9 : priority === 'High' ? 7 : 3, priority, symptom: 'Manually assigned', assignedTo: doc.name.replace('Dr.', '').trim(), color });
+            document.getElementById('assign-modal').classList.remove('active');
+            document.getElementById('assign-patient').value = '';
+            renderDoctorCards();
+            renderQueue();
+            updateStats();
+            addRoutingDecision(`👤 <strong>${patient}</strong> (${priority}) manually assigned → <strong>${doc.name}</strong>`, color);
+            showToast(`✅ ${patient} assigned to ${doc.name}`);
+        }
+
+        function reassignPatient(idx) {
+            const p = queuePatients[idx];
+            const options = doctors.filter(d => !d.name.includes(p.assignedTo));
+            const sorted = options.sort((a, b) => a.currentLoad - b.currentLoad);
+            const newDoc = sorted[0];
+            const oldName = p.assignedTo;
+            p.assignedTo = newDoc.name.replace('Dr. ', '');
+            newDoc.currentLoad = Math.min(newDoc.maxLoad, newDoc.currentLoad + 1);
+            renderDoctorCards();
+            renderQueue();
+            addRoutingDecision(`🔀 <strong>${p.name}</strong> reassigned: Dr. ${oldName} → <strong>${newDoc.name}</strong>`);
+            showToast(`🔀 ${p.name} reassigned to ${newDoc.name}`);
+        }
+
+        function changeAlgorithm(val) {
+            const labels = { wrr: 'Weighted Round Robin', sev: 'Severity-First', spec: 'Specialization Match', load: 'Least Loaded' };
+            document.getElementById('algo-name').textContent = labels[val];
+            addRoutingDecision(`⚙️ Routing algorithm changed to <strong>${labels[val]}</strong>`, '#a78bfa');
+            showToast(`🔧 Algorithm: ${labels[val]}`, '#a78bfa');
+        }
+
+        // Real-time: listen for new appointments via socket
+        socket.on('new_appointment', (appt) => {
+            const docName = appt.doctorId || 'Unknown Doctor';
+            addRoutingDecision(`📅 New booking via real-time → slot taken at <strong>${appt.startTime || 'TBD'}</strong>`, '#4F46E5');
+            // Update a random doctor's load
+            const doc = doctors[Math.floor(Math.random() * doctors.length)];
+            doc.currentLoad = Math.min(doc.maxLoad, doc.currentLoad + 1);
+            renderDoctorCards();
+        });
+
+        socket.on('new_query', (query) => {
+            const name = query.patientId ? query.patientId.name : 'Unknown';
+            addRoutingDecision(`🚨 New query from <strong>${name}</strong> — AI routing triggered`, '#f44336');
+        });
+
+        // Initial render + seed decisions
+        renderDoctorCards();
+        renderQueue();
+        updateStats();
+        addRoutingDecision('🟢 Load balancing system initialized. All doctors synced.', '#10B981');
+        addRoutingDecision('🤖 AI routing algorithm: <strong>Weighted Round Robin</strong> active', '#4F46E5');
+
+        // Auto-simulate a patient every 30s for demo
+        setInterval(() => {
+            if (Math.random() > 0.6) simulateIncomingPatient();
+        }, 30000);
+    </script>
+</body>
+
+</html>

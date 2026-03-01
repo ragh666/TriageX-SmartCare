@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Patient Profile</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <style>
+        .profile-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .profile-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .profile-form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .profile-form-group label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .profile-form-group input,
+        .profile-form-group select {
+            padding: 0.85rem 1rem;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-md);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            transition: all 0.2s;
+        }
+
+        .profile-form-group input:focus,
+        .profile-form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+        }
+
+        .profile-form-group input:read-only {
+            background: rgba(0, 0, 0, 0.2);
+            color: #888;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="icon">⚕️</span> TriageX
+        </div>
+        <nav class="sidebar-nav">
+            <a href="patient-dashboard.html" class="nav-item">
+                <span class="nav-icon">📊</span> Dashboard
+            </a>
+            <a href="book-appointment.html" class="nav-item">
+                <span class="nav-icon">📅</span> Appointments
+            </a>
+            <a href="ai-triage.html" class="nav-item">
+                <span class="nav-icon">💬</span> Triage & Queries
+            </a>
+            <a href="medical-history.html" class="nav-item">
+                <span class="nav-icon">📄</span> Medical History
+            </a>
+            <a href="consent.html" class="nav-item">
+                <span class="nav-icon">🔗</span> Wallet & Consent
+            </a>
+            <a href="patient-profile.html" class="nav-item active">
+                <span class="nav-icon">👤</span> Profile
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline full-width" id="btn-signout" onclick="location.href='index.html'">Sign
+                Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="dashboard-header" style="justify-content: flex-end;">
+            <div class="header-profile">
+                <div class="notification-bell">🔔<span class="badge">0</span></div>
+                <div class="profile-info">
+                    <img src="https://ui-avatars.com/api/?name=Patient&background=4F46E5&color=fff" alt="Profile"
+                        class="avatar" id="header-avatar">
+                    <span class="user-name" id="header-name">Loading...</span>
+                </div>
+            </div>
+        </header>
+
+        <div>
+            <h2 style="margin-bottom: 0.5rem;">User Profile</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Update your personal details and medical history.
+            </p>
+
+            <form id="profile-form" style="max-width: 800px;">
+                <div class="profile-form-grid">
+                    <div class="profile-form-group">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" required>
+                    </div>
+                    <div class="profile-form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" readonly>
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="phoneNumber">Phone Number</label>
+                        <input type="tel" id="phoneNumber" placeholder="+1 (555) 000-0000">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender">
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="dob">Date of Birth</label>
+                        <input type="date" id="dob">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" min="0" max="120">
+                    </div>
+
+                    <div class="profile-form-group full-width">
+                        <h3
+                            style="margin: 1.5rem 0 0.5rem; border-bottom: 1px solid var(--surface-light); padding-bottom: 0.5rem;">
+                            Medical Details</h3>
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="bloodGroup">Blood Group</label>
+                        <select id="bloodGroup">
+                            <option value="">Select...</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="height">Height (cm)</label>
+                        <input type="number" id="height" placeholder="e.g. 175">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="weight">Weight (kg)</label>
+                        <input type="number" id="weight" placeholder="e.g. 70">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="bloodPressure">Blood Pressure</label>
+                        <input type="text" id="bloodPressure" placeholder="e.g. 120/80">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="sugarLevel">Sugar Level</label>
+                        <input type="text" id="sugarLevel" placeholder="e.g. 110 mg/dL">
+                    </div>
+
+                    <div class="profile-form-group full-width">
+                        <label for="allergies">Known Allergies (comma separated)</label>
+                        <input type="text" id="allergies" placeholder="e.g. Peanuts, Penicillin">
+                    </div>
+
+                    <div class="profile-form-group full-width">
+                        <label for="chronicConditions">Chronic Conditions (comma separated)</label>
+                        <input type="text" id="chronicConditions" placeholder="e.g. Asthma, Hypertension">
+                    </div>
+
+                    <div class="profile-form-group full-width">
+                        <label for="geneticIssues">Genetic Issues (comma separated)</label>
+                        <input type="text" id="geneticIssues" placeholder="e.g. Thyroid, Diabetes History">
+                    </div>
+
+                    <div class="profile-form-group full-width">
+                        <label for="currentMedications">Current Medications (comma separated)</label>
+                        <input type="text" id="currentMedications" placeholder="e.g. Metformin, Aspirin">
+                    </div>
+
+
+                    <div class="profile-form-group full-width">
+                        <label for="address">Address</label>
+                        <input type="text" id="address" placeholder="123 Main St, City, Country">
+                    </div>
+
+                    <div class="profile-form-group full-width">
+                        <label for="profilePhotoUrl">Profile Photo URL</label>
+                        <input type="url" id="profilePhotoUrl" placeholder="https://example.com/photo.jpg">
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary" id="save-btn">Save Changes</button>
+                    <span id="save-msg" style="align-self: center; color: var(--success); display: none;">Profile
+                        updated successfully!</span>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="js/auth.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const patientId = localStorage.getItem('mongoPatientId');
+            if (!patientId) {
+                window.location.href = 'patient-login.html';
+                return;
+            }
+
+            // Elements
+            const form = document.getElementById('profile-form');
+            const saveBtn = document.getElementById('save-btn');
+            const saveMsg = document.getElementById('save-msg');
+
+            const fName = document.getElementById('name');
+            const fEmail = document.getElementById('email');
+            const fPhone = document.getElementById('phoneNumber');
+            const fGender = document.getElementById('gender');
+            const fDob = document.getElementById('dob');
+            const fAge = document.getElementById('age');
+            const fAddress = document.getElementById('address');
+            const fPhotoUrl = document.getElementById('profilePhotoUrl');
+
+            // NEW FIELDS
+            const fBloodGroup = document.getElementById('bloodGroup');
+            const fHeight = document.getElementById('height');
+            const fWeight = document.getElementById('weight');
+            const fBloodPressure = document.getElementById('bloodPressure');
+            const fSugarLevel = document.getElementById('sugarLevel');
+            const fAllergies = document.getElementById('allergies');
+            const fChronic = document.getElementById('chronicConditions');
+            const fGenetic = document.getElementById('geneticIssues');
+            const fMeds = document.getElementById('currentMedications');
+
+            // Load Existing Data
+            try {
+                const res = await fetch(`/api/patients/${patientId}`);
+                if (res.ok) {
+                    const data = await res.json();
+
+                    document.getElementById('header-name').innerText = data.name;
+                    if (data.profilePhotoUrl) {
+                        document.getElementById('header-avatar').src = data.profilePhotoUrl;
+                    }
+
+                    fName.value = data.name || '';
+                    fEmail.value = data.email || '';
+                    fPhone.value = data.phoneNumber || '';
+                    fGender.value = data.gender || '';
+                    if (data.dob) fDob.value = data.dob.split('T')[0];
+                    fAge.value = data.age || '';
+                    fAddress.value = data.address || '';
+                    fPhotoUrl.value = data.profilePhotoUrl || '';
+
+                    // Populate New Fields
+                    fBloodGroup.value = data.bloodGroup || '';
+                    fHeight.value = data.height || '';
+                    fWeight.value = data.weight || '';
+                    fBloodPressure.value = data.bloodPressure || '';
+                    fSugarLevel.value = data.sugarLevel || '';
+                    if (data.allergies) fAllergies.value = data.allergies.join(', ');
+                    if (data.chronicConditions) fChronic.value = data.chronicConditions.join(', ');
+                    if (data.geneticIssues) fGenetic.value = data.geneticIssues.join(', ');
+                    if (data.currentMedications) fMeds.value = data.currentMedications.join(', ');
+                }
+            } catch (e) {
+                console.error("Failed to load profile", e);
+            }
+
+            // Save Data
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                saveBtn.disabled = true;
+                saveBtn.innerText = "Saving...";
+
+                const payload = {
+                    name: fName.value,
+                    phoneNumber: fPhone.value,
+                    gender: fGender.value,
+                    dob: fDob.value,
+                    age: fAge.value,
+                    address: fAddress.value,
+                    profilePhotoUrl: fPhotoUrl.value,
+                    bloodGroup: fBloodGroup.value,
+                    height: fHeight.value,
+                    weight: fWeight.value,
+                    bloodPressure: fBloodPressure.value,
+                    sugarLevel: fSugarLevel.value,
+                    allergies: fAllergies.value.split(',').map(s => s.trim()).filter(Boolean),
+                    chronicConditions: fChronic.value.split(',').map(s => s.trim()).filter(Boolean),
+                    geneticIssues: fGenetic.value.split(',').map(s => s.trim()).filter(Boolean),
+                    currentMedications: fMeds.value.split(',').map(s => s.trim()).filter(Boolean)
+                };
+
+                try {
+                    const res = await fetch(`/api/patients/${patientId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        document.getElementById('header-name').innerText = data.name;
+                        if (data.profilePhotoUrl) {
+                            document.getElementById('header-avatar').src = data.profilePhotoUrl;
+                        }
+                        saveMsg.style.display = 'inline-block';
+                        setTimeout(() => saveMsg.style.display = 'none', 3000);
+
+                        // Sync LocalStorage display name
+                        localStorage.setItem('patientName', data.name);
+                    } else {
+                        throw new Error('Update failed');
+                    }
+                } catch (e) {
+                    alert('Error saving profile.');
+                    console.error(e);
+                } finally {
+                    saveBtn.disabled = false;
+                    saveBtn.innerText = "Save Changes";
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

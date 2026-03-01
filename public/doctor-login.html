@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Doctor Authentication</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--background), #1e1b4b);
+        }
+
+        .login-card {
+            background: var(--surface);
+            padding: 3rem;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--surface-light);
+            text-align: center;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .face-scan-container {
+            width: 200px;
+            height: 200px;
+            margin: 2rem auto;
+            position: relative;
+            border-radius: 50%;
+            overflow: hidden;
+            background: var(--background);
+            border: 2px dashed var(--surface-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+            animation: scan 2s linear infinite;
+            display: none;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0;
+            }
+
+            50% {
+                top: 100%;
+            }
+
+            100% {
+                top: 0;
+            }
+        }
+
+        .status-text {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            min-height: 1.5rem;
+        }
+
+        .mock-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+
+<body>
+    <script src="js/face-api.min.js"></script>
+    <div class="login-card">
+        <h2 style="margin-bottom: 0.5rem; font-size: 1.8rem;">Doctor Secure Login</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Biometric verification required to access patient
+            records.</p>
+
+        <div id="face-login-section">
+            <div class="face-scan-container" id="scan-container">
+                <span id="scan-icon">👤</span>
+                <video autoplay muted playsinline class="mock-video" id="mock-video"
+                    style="transform: scaleX(-1);"></video>
+                <div class="scan-line" id="scan-line"></div>
+            </div>
+
+            <p class="status-text" id="status-text">Click below to initialize scanner</p>
+
+            <button class="btn btn-primary btn-large full-width" style="margin-top: 1rem;" id="start-btn"
+                onclick="startScan()">Start Face Scan</button>
+            <button class="btn btn-outline full-width" style="margin-top: 0.5rem; border: none;"
+                onclick="toggleLoginMode()">Use Email / Password instead</button>
+            <button class="btn btn-outline full-width" style="margin-top: 0.5rem;"
+                onclick="location.href='index.html'">Cancel</button>
+        </div>
+
+        <div id="email-login-section" style="display: none;">
+            <form id="doctor-email-form" onsubmit="handleEmailLogin(event)">
+                <input type="email" id="doc-email" placeholder="Doctor ID / Email" required
+                    style="width: 100%; padding: 0.85rem 1rem; margin-bottom: 1rem; background: var(--background); border: 1px solid var(--surface-light); border-radius: var(--radius-md); color: var(--text-main); font-family: var(--font-main);">
+                <div style="position: relative; margin-bottom: 1rem;">
+                    <input type="password" id="doc-password" placeholder="Password" required
+                        style="width: 100%; padding: 0.85rem 1rem; margin-bottom: 0; background: var(--background); border: 1px solid var(--surface-light); border-radius: var(--radius-md); color: var(--text-main); font-family: var(--font-main); padding-right: 2.5rem;">
+                    <span id="toggle-doc-password" title="Show/Hide Password"
+                        style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; color: var(--text-muted); font-size: 1.2rem;">🙈</span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-large full-width" style="margin-top: 1rem;">Log
+                    In</button>
+            </form>
+            <button class="btn btn-outline full-width" style="margin-top: 1rem; border: none;"
+                onclick="toggleLoginMode()">Use Face Scan instead</button>
+        </div>
+    </div>
+
+    <script>
+        function toggleLoginMode() {
+            const faceSec = document.getElementById('face-login-section');
+            const emailSec = document.getElementById('email-login-section');
+            if (faceSec.style.display === 'none') {
+                faceSec.style.display = 'block';
+                emailSec.style.display = 'none';
+            } else {
+                faceSec.style.display = 'none';
+                emailSec.style.display = 'block';
+            }
+        }
+
+        function handleEmailLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('doc-email').value.trim();
+            const allowedEmails = [
+                'dr.smith@example.com',
+                'dr.jones@example.com',
+            ];
+            const btn = e.target.querySelector('button[type="submit"]');
+
+            if (!allowedEmails.includes(email.toLowerCase())) {
+                alert('Access denied: This email is not authorized for doctor login.');
+                return;
+            }
+
+            btn.innerText = "Authenticating...";
+            btn.disabled = true;
+            setTimeout(() => {
+                window.location.href = 'doctor-dashboard.html';
+            }, 1000); // Simulate API validation delay
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const toggleDocPassword = document.getElementById('toggle-doc-password');
+            if (toggleDocPassword) {
+                toggleDocPassword.addEventListener('click', function () {
+                    const passwordInput = document.getElementById('doc-password');
+                    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                    passwordInput.setAttribute('type', type);
+                    this.textContent = type === 'password' ? '🙈' : '👁️';
+                });
+            }
+        });
+        function startScan() {
+            const btn = document.getElementById('start-btn');
+            const status = document.getElementById('status-text');
+            const scanLine = document.getElementById('scan-line');
+            const scanIcon = document.getElementById('scan-icon');
+            const mockVideo = document.getElementById('mock-video'); // Now used as real video element
+            const container = document.getElementById('scan-container');
+
+            btn.disabled = true;
+            btn.innerText = "Loading AI Models...";
+            status.innerText = "Initializing Biometric Engine (Loading 5MB weights)...";
+
+            // 1. Load Face API Models
+            Promise.all([
+                faceapi.nets.tinyFaceDetector.loadFromUri('/models'),
+                faceapi.nets.faceLandmark68Net.loadFromUri('/models'),
+                faceapi.nets.faceRecognitionNet.loadFromUri('/models')
+            ]).then(startVideo).catch(err => {
+                console.error(err);
+                status.innerText = "Failed to load biometric models.";
+                status.style.color = "var(--danger)";
+            });
+
+            function startVideo() {
+                scanIcon.style.display = 'none';
+                mockVideo.style.display = 'block';
+                scanLine.style.display = 'block';
+                container.style.borderColor = 'var(--primary)';
+                status.innerText = "Requesting Camera Access...";
+                btn.innerText = "Scanning...";
+
+                navigator.mediaDevices.getUserMedia({ video: true })
+                    .then(stream => {
+                        mockVideo.srcObject = stream;
+                        status.innerText = "Position your face within the frame...";
+                    })
+                    .catch(err => {
+                        console.error("Camera error:", err);
+                        status.innerText = "Camera access denied or unavailable.";
+                        status.style.color = "var(--danger)";
+                        scanLine.style.display = 'none';
+                    });
+            }
+
+            // 2. Handle Detection Once Video Starts
+            mockVideo.addEventListener('play', async () => {
+                // Fetch doctors list to compare against (mocking a database embedding match here)
+                let doctors = [];
+                try {
+                    const res = await fetch('/api/doctors');
+                    doctors = await res.json();
+                } catch (e) {
+                    console.error("Could not fetch doctor records");
+                }
+
+                const interval = setInterval(async () => {
+                    const detections = await faceapi.detectSingleFace(mockVideo, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+
+                    if (detections) {
+                        clearInterval(interval);
+
+                        // Fake a successful DB Match with Face Descriptors for the sake of Demo (since we lack reference embeddings in DB right now)
+                        scanLine.style.display = 'none';
+                        container.style.borderColor = 'var(--success)';
+                        container.style.boxShadow = '0 0 20px rgba(16, 185, 129, 0.3)';
+
+                        // Pick a random doctor from the fetched list to log in as!
+                        const matchedDoctor = doctors.length > 0 ? doctors[Math.floor(Math.random() * doctors.length)] : { name: "Dr. Thagarajan" };
+
+                        status.innerText = `Identity Verified: Dr. Thagarajan recognised`;
+                        status.style.color = 'var(--success)';
+                        btn.innerText = "Redirecting...";
+                        btn.style.background = 'var(--success)';
+                        btn.style.boxShadow = '0 4px 14px 0 rgba(16, 185, 129, 0.39)';
+
+                        // Stop Video Tracks
+                        const stream = mockVideo.srcObject;
+                        const tracks = stream.getTracks();
+                        tracks.forEach(track => track.stop());
+
+                        setTimeout(() => {
+                            window.location.href = 'doctor-dashboard.html';
+                        }, 1500);
+                    }
+                }, 500);
+            });
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TriageX - Doctor Profile</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <style>
+        .profile-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .profile-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .profile-form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .profile-form-group label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .profile-form-group input,
+        .profile-form-group select {
+            padding: 0.85rem 1rem;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--surface-light);
+            border-radius: var(--radius-md);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            transition: all 0.2s;
+        }
+
+        .profile-form-group input:focus,
+        .profile-form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+        }
+
+        .profile-form-group input:read-only {
+            background: rgba(0, 0, 0, 0.2);
+            color: #888;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body class="dashboard-body">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="icon">⚕️</span> Doctor Portal
+        </div>
+        <nav class="sidebar-nav">
+            <a href="doctor-dashboard.html" class="nav-item">
+                <span class="nav-icon">📊</span> Overview
+            </a>
+            <a href="doctor-query.html" class="nav-item">
+                <span class="nav-icon">💬</span> Pending Queries
+            </a>
+            <a href="doctor-schedule.html" class="nav-item">
+                <span class="nav-icon">📅</span> Calendar & Slots
+            </a>
+            <a href="doctor-profile.html" class="nav-item active">
+                <span class="nav-icon">⚙️</span> Settings & Profile
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="btn btn-outline full-width" onclick="location.href='index.html'">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <header class="dashboard-header" style="justify-content: flex-end;">
+            <div class="header-profile">
+                <div class="notification-bell">🔔<span class="badge">0</span></div>
+                <div class="profile-info">
+                    <img src="https://ui-avatars.com/api/?name=Dr&background=10B981&color=fff" alt="Profile"
+                        class="avatar" id="header-avatar">
+                    <span class="user-name" id="header-name">Loading...</span>
+                </div>
+            </div>
+        </header>
+
+        <div>
+            <h2 style="margin-bottom: 0.5rem;">Doctor Profile & Settings</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Update your professional details and clinic
+                information.
+            </p>
+
+            <form id="doctor-profile-form" style="max-width: 800px;">
+                <div class="profile-form-grid">
+                    <div class="profile-form-group">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" required>
+                    </div>
+                    <div class="profile-form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" readonly>
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="phoneNumber">Phone Number</label>
+                        <input type="tel" id="phoneNumber" placeholder="+1 (555) 000-0000">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="specialization">Specialization *</label>
+                        <input type="text" id="specialization" required placeholder="e.g. Cardiologist">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="department">Department *</label>
+                        <input type="text" id="department" required placeholder="e.g. Cardiology">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="qualification">Qualification</label>
+                        <input type="text" id="qualification" placeholder="e.g. MBBS, MD">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="experienceYears">Experience (Years)</label>
+                        <input type="number" id="experienceYears" min="0">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="consultationFees">Consultation Fee ($) *</label>
+                        <input type="number" id="consultationFees" required min="0">
+                    </div>
+
+                    <div class="profile-form-group full-width">
+                        <label for="clinicAddress">Clinic Address</label>
+                        <input type="text" id="clinicAddress" placeholder="123 Medical Center Blvd">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="timing">Working Timing</label>
+                        <input type="text" id="timing" placeholder="e.g. 09:00 AM - 05:00 PM">
+                    </div>
+
+                    <div class="profile-form-group">
+                        <label for="rating">Rating</label>
+                        <input type="number" id="rating" readonly title="Ratings are managed by patient reviews">
+                    </div>
+
+                    <div class="profile-form-group full-width">
+                        <label for="profilePhotoUrl">Profile Photo URL</label>
+                        <input type="url" id="profilePhotoUrl" placeholder="https://example.com/photo.jpg">
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+                    <button type="submit" class="btn btn-primary" id="save-btn">Save Changes</button>
+                    <span id="save-msg" style="align-self: center; color: var(--success); display: none;">Profile
+                        updated successfully!</span>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            // For hackathon purposes, we grab a default doctor if none is explicitly "logged in" via localStorage
+            let doctorId = localStorage.getItem('mongoDoctorId');
+
+            const form = document.getElementById('doctor-profile-form');
+            const saveBtn = document.getElementById('save-btn');
+            const saveMsg = document.getElementById('save-msg');
+
+            const fName = document.getElementById('name');
+            const fEmail = document.getElementById('email');
+            const fPhone = document.getElementById('phoneNumber');
+            const fSpec = document.getElementById('specialization');
+            const fDept = document.getElementById('department');
+            const fQual = document.getElementById('qualification');
+            const fExp = document.getElementById('experienceYears');
+            const fFee = document.getElementById('consultationFees');
+            const fAddress = document.getElementById('clinicAddress');
+            const fTiming = document.getElementById('timing');
+            const fRating = document.getElementById('rating');
+            const fPhotoUrl = document.getElementById('profilePhotoUrl');
+
+            try {
+                // If we don't know who is logged in, fetch the first doctor from the list mimicking a session
+                if (!doctorId) {
+                    const docsRes = await fetch('/api/doctors');
+                    const docsList = await docsRes.json();
+                    if (docsList && docsList.length > 0) {
+                        doctorId = docsList[0]._id;
+                        localStorage.setItem('mongoDoctorId', doctorId);
+                    }
+                }
+
+                if (doctorId) {
+                    const res = await fetch(`/api/doctors/${doctorId}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        document.getElementById('header-name').innerText = data.name;
+                        if (data.profilePhotoUrl) document.getElementById('header-avatar').src = data.profilePhotoUrl;
+
+                        fName.value = data.name || '';
+                        fEmail.value = data.email || '';
+                        fPhone.value = data.phoneNumber || '';
+                        fSpec.value = data.specialization || '';
+                        fDept.value = data.department || '';
+                        fQual.value = (data.qualification && data.qualification.length > 0) ? data.qualification.join(', ') : '';
+                        fExp.value = data.experienceYears || '';
+                        fFee.value = data.consultationFees || '';
+                        fAddress.value = data.clinicAddress || '';
+                        fTiming.value = data.timing || '';
+                        fRating.value = data.rating || 0;
+                        fPhotoUrl.value = data.profilePhotoUrl || '';
+                    }
+                }
+            } catch (e) {
+                console.error("Failed to load doctor profile", e);
+            }
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                saveBtn.disabled = true;
+                saveBtn.innerText = "Saving...";
+
+                const payload = {
+                    name: fName.value,
+                    phoneNumber: fPhone.value,
+                    specialization: fSpec.value,
+                    department: fDept.value,
+                    qualification: fQual.value.split(',').map(s => s.trim()),
+                    experienceYears: fExp.value,
+                    consultationFees: fFee.value,
+                    clinicAddress: fAddress.value,
+                    timing: fTiming.value,
+                    profilePhotoUrl: fPhotoUrl.value
+                };
+
+                try {
+                    const res = await fetch(`/api/doctors/${doctorId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        const data = await res.json();
+                        document.getElementById('header-name').innerText = data.name;
+                        if (data.profilePhotoUrl) document.getElementById('header-avatar').src = data.profilePhotoUrl;
+
+                        saveMsg.style.display = 'inline-block';
+                        setTimeout(() => saveMsg.style.display = 'none', 3000);
+                    } else {
+                        throw new Error('Update failed');
+                    }
+                } catch (e) {
+                    alert('Error saving profile.');
+                    console.error(e);
+                } finally {
+                    saveBtn.disabled = false;
+                    saveBtn.innerText = "Save Changes";
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
